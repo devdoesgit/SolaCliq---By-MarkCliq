@@ -6,6 +6,7 @@ import { CustomerPage } from './features/customers/CustomerPage';
 import { ProjectsPage } from './features/customers/ProjectsPage';
 import { CustomersPage } from './features/customers/CustomersPage';
 import { AttendancePage } from './features/attendance/AttendancePage';
+import { DownloadPage } from './features/download/DownloadPage';
 import { NotificationsPage } from './features/inbox/NotificationsPage';
 import { LeadPage } from './features/leads/LeadPage';
 import { LeadsPage } from './features/leads/LeadsPage';
@@ -93,6 +94,8 @@ export const routes = [
   { path: '/privacy', element: <LegalPage document="privacy" /> },
   { path: '/delete-account', element: <DeleteAccountPage /> },
   { path: '/company-terms', element: <LegalPage document="company-terms" /> },
+  // The app's download page (F13): what a shared link or QR code opens.
+  { path: '/app', element: <DownloadPage /> },
   ...(SHOW_DEV_TOOLS ? [{ path: '/gallery', element: <GalleryPage /> }] : []),
   { path: '*', element: <NotFoundPage /> },
 ];

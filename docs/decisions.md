@@ -1074,3 +1074,20 @@ Change a decision by adding a new line, not by editing an old one.
   letting each panel show what fits (the newest items, the chart's
   size) rather than by scrolling.
 
+- **App fixes as one new release, 1.0.1 (owner, 2026-11-30).** The
+  production test on the emulator found three app problems (the agent's
+  Home not updating after a registration, a consent tick that was easy
+  to miss, a task still showing no photo after the camera closed). They
+  went out as Shorebird patches 1 and 2 on 1.0.0+1, then, because no
+  vendor had the APK yet, as release 1.0.1+2 with everything built in.
+  That is the APK to hand out (`~/Desktop/SolaCliq-releases/`).
+- **The APK download page is a campaign page for the vendor's people
+  (owner, 2026-11-30, F13).** `solacliq.markcliq.com/app`, public: what
+  the app does for installers, agents and homeowners, one download
+  button, a QR code to scan from a computer, three install steps, and the
+  link and QR for the vendor to share. One QR for every company. The APK
+  goes in a public R2 bucket (`solacliq-downloads`), not on the server,
+  so downloads cost the server nothing; served from its r2.dev address
+  until markcliq.com's DNS moves from Spaceship to Cloudflare, which an
+  R2 custom domain needs. MarkCliq registers as an Android developer this
+  month (Google's verification); the QR is reprinted if the link changes.

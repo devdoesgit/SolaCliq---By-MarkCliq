@@ -31,7 +31,7 @@ Status: `planned` → `spec` (spec written, under review) → `building` →
 | F10 | Customer linking | planned |
 | F11 | Referrals | planned |
 | F12 | Notifications | built 2026-11-17: in-app lists for every role and Personal, settings, and push (`features/F12-notifications.md`), run end to end on a phone through the real FCM |
-| F13 | Distribution and updates | planned |
+| F13 | Distribution and updates | building: download page `/app` with QR built 2026-11-30, APK bucket to set up; updater next (`features/F13-distribution.md`) |
 | F14 | Platform admin: suspend, support access | planned |
 | F15 | Company logo | building 2026-11-18: backend and app done, checked end to end with RY Enterprises' logo in the R2 dev bucket; website upload page to build (`features/F15-company-logo.md`) |
 | F16 | Agreeing to the terms | built 2026-11-20: backend, app, website pages; checked on the emulator (`features/F16-terms-consent.md`) |

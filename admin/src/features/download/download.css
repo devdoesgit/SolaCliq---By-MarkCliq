@@ -1,0 +1,442 @@
+/* The app's download page (F13): a campaign page in the sun's colour,
+   like the log in pages, then quiet cream. One bold thing: the hero. */
+
+.dl {
+  --dl-width: 1120px;
+  --dl-gutter: var(--space-24);
+  min-height: 100vh;
+  background: var(--cream);
+}
+
+/* Hero: the sun, two faint rings, a very large line, one dark button. */
+
+.dl-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    160deg,
+    var(--sun),
+    color-mix(in srgb, var(--sun) 55%, var(--sun-deep))
+  );
+  color: var(--ink);
+}
+
+.dl-hero::before,
+.dl-hero::after {
+  content: '';
+  position: absolute;
+  border: var(--hairline) solid color-mix(in srgb, var(--ink) 16%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.dl-hero::before {
+  right: -12rem;
+  bottom: -22rem;
+  width: 40rem;
+  height: 40rem;
+}
+
+.dl-hero::after {
+  right: -6rem;
+  bottom: -28rem;
+  width: 50rem;
+  height: 50rem;
+}
+
+.dl-hero-inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--space-28) * 2);
+  max-width: var(--dl-width);
+  margin: 0 auto;
+  padding: calc(var(--space-28) * 2.5) var(--dl-gutter) calc(var(--space-28) * 3);
+}
+
+.dl-app {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  font-size: var(--text-section-size);
+  font-weight: 650;
+}
+
+.dl-app img {
+  border-radius: var(--radius-12);
+}
+
+.dl-title {
+  max-width: 11ch;
+  margin-top: var(--space-28);
+  font-size: clamp(2.75rem, 7.2vw, 5.75rem);
+  line-height: 0.98;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.dl-lede {
+  max-width: 46ch;
+  margin-top: var(--space-24);
+  font-size: 1.1875rem;
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--ink) 82%, transparent);
+}
+
+.dl-get {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-16) var(--space-24);
+  margin-top: var(--space-34);
+}
+
+.dl-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 64px;
+  padding: 0 var(--space-34);
+  border-radius: var(--radius-pill);
+  background: var(--brown);
+  color: var(--cream);
+  font-size: 1.1875rem;
+  font-weight: 650;
+  text-decoration: none;
+  box-shadow: var(--shadow-lift);
+  transition:
+    transform var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.dl-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 18px 34px rgba(46, 33, 27, 0.3);
+}
+
+.dl-button:active {
+  transform: translateY(0);
+}
+
+.dl-button:focus-visible {
+  outline-color: var(--brown);
+  outline-offset: var(--space-4);
+}
+
+.dl-facts {
+  max-width: 26ch;
+  font-size: var(--text-small-size);
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--ink) 74%, transparent);
+}
+
+/* The QR, as a ticket held out from the page: only where a phone can
+   scan it, on a computer. */
+.dl-ticket {
+  margin: 0;
+  width: 18rem;
+  padding: var(--space-24);
+  border-radius: var(--radius-28);
+  background: var(--surface);
+  box-shadow: var(--shadow-lift);
+  transform: rotate(2.5deg);
+}
+
+.dl-ticket img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.dl-ticket figcaption {
+  margin-top: var(--space-16);
+  font-size: var(--text-small-size);
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+/* Below the hero: cream, quiet, left-aligned. */
+
+.dl-main {
+  max-width: var(--dl-width);
+  margin: 0 auto;
+  padding: 0 var(--dl-gutter);
+}
+
+.dl-section {
+  padding: calc(var(--space-28) * 3) 0 0;
+}
+
+.dl-h2 {
+  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+  line-height: 1.1;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.dl-roles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-34);
+  margin: var(--space-34) 0 0;
+}
+
+.dl-role {
+  padding-top: var(--space-16);
+  border-top: 3px solid var(--sun);
+}
+
+.dl-role dt {
+  font-size: var(--text-section-size);
+  font-weight: 700;
+}
+
+.dl-role dd {
+  max-width: 34ch;
+  margin-top: var(--space-8);
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.dl-screens {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-24);
+  margin-top: calc(var(--space-28) * 1.75);
+}
+
+.dl-screens figure {
+  margin: 0;
+}
+
+.dl-screens img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.dl-screens figcaption {
+  margin-top: var(--space-12);
+  font-weight: 600;
+}
+
+.dl-note {
+  margin-top: var(--space-20);
+  font-size: var(--text-small-size);
+  color: var(--faint);
+}
+
+/* A real sequence, so numbered. */
+.dl-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-34);
+  margin: var(--space-34) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.dl-steps li {
+  counter-increment: step;
+}
+
+.dl-steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: var(--space-16);
+  border-radius: 50%;
+  background: var(--sun);
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.dl-steps h3 {
+  margin: 0;
+  font-size: var(--text-section-size);
+  font-weight: 700;
+}
+
+.dl-steps p {
+  max-width: 34ch;
+  margin-top: var(--space-8);
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* For the vendor: a dark band with the link and the QR to print. */
+
+.dl-share {
+  margin-top: calc(var(--space-28) * 3);
+  background: var(--brown);
+  color: var(--cream);
+}
+
+.dl-share-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--space-28) * 2);
+  max-width: var(--dl-width);
+  margin: 0 auto;
+  padding: calc(var(--space-28) * 2.5) var(--dl-gutter);
+}
+
+.dl-share-copy > p {
+  max-width: 52ch;
+  margin-top: var(--space-14);
+  line-height: 1.55;
+  color: var(--on-brown-muted);
+}
+
+.dl-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+  margin-top: var(--space-24);
+}
+
+.dl-link code {
+  padding: var(--space-12) var(--space-18);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--cream) 10%, transparent);
+  font-family: inherit;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  user-select: all;
+}
+
+.dl-copy {
+  min-height: 48px;
+  padding: 0 var(--space-22);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--sun);
+  color: var(--ink);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.dl-copy:focus-visible,
+.dl-files a:focus-visible {
+  outline-color: var(--sun);
+}
+
+.dl-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-24);
+  margin-top: var(--space-20);
+}
+
+.dl-files a {
+  color: var(--cream);
+  font-weight: 600;
+}
+
+.dl-share-qr {
+  width: 11.25rem;
+  height: auto;
+  padding: var(--space-14);
+  border-radius: var(--radius-20);
+  background: var(--surface);
+}
+
+.dl-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-12) var(--space-24);
+  max-width: var(--dl-width);
+  margin: 0 auto;
+  padding: var(--space-28) var(--dl-gutter) calc(var(--space-28) * 1.5);
+  font-size: var(--text-small-size);
+  color: var(--muted);
+}
+
+.dl-footer-links {
+  display: flex;
+  gap: var(--space-20);
+}
+
+/* A phone: the way most people arrive. No QR to scan from itself. */
+
+@media (max-width: 900px) {
+  .dl-hero-inner {
+    grid-template-columns: minmax(0, 1fr);
+    padding: calc(var(--space-28) * 1.5) var(--space-20) calc(var(--space-28) * 2);
+  }
+
+  .dl-ticket,
+  .dl-share-qr {
+    display: none;
+  }
+
+  .dl-button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .dl-facts {
+    max-width: none;
+  }
+
+  .dl-main {
+    padding: 0 var(--space-20);
+  }
+
+  .dl-section {
+    padding-top: calc(var(--space-28) * 2);
+  }
+
+  .dl-roles,
+  .dl-steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-24);
+  }
+
+  /* A row to swipe through, not three tall images in a column. */
+  .dl-screens {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 78%;
+    gap: var(--space-16);
+    margin-right: calc(var(--space-20) * -1);
+    padding-right: var(--space-20);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .dl-screens figure {
+    scroll-snap-align: start;
+  }
+
+  .dl-share-inner {
+    grid-template-columns: minmax(0, 1fr);
+    padding: calc(var(--space-28) * 2) var(--space-20);
+  }
+
+  .dl-footer {
+    padding-left: var(--space-20);
+    padding-right: var(--space-20);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dl-button {
+    transition: none;
+  }
+
+  .dl-button:hover {
+    transform: none;
+  }
+}
