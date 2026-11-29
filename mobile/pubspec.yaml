@@ -1,6 +1,6 @@
 name: solacliq
 description: SolaCliq mobile app for solar EPC vendors.
-version: 1.0.0+1
+version: 1.0.1+2
 publish_to: none
 
 environment:
