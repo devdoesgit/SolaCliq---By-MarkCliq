@@ -35,12 +35,22 @@ class _TaskPageState extends State<TaskPage> {
 
   TaskCubit get _cubit => context.read<TaskCubit>();
 
-  void _openCamera([String? slotId]) => unawaited(
-    context.push(
-      AppRoutes.taskCamera(_cubit.taskId, slot: slotId),
-      extra: _cubit,
-    ),
-  );
+  void _openCamera([String? slotId]) => unawaited(_camera(slotId));
+
+  /*
+    Back from the camera, the task is read again from the server: the
+    photos show even if this screen's copy missed them (seen once on a
+    phone, where the camera closed after the last photo and the task
+    still showed none until it was opened again)
+  */
+  Future<void> _camera(String? slotId) async {
+    final cubit = _cubit;
+    await context.push(
+      AppRoutes.taskCamera(cubit.taskId, slot: slotId),
+      extra: cubit,
+    );
+    if (mounted) await cubit.load();
+  }
 
   void _openHistory() =>
       unawaited(context.push(AppRoutes.taskHistory(_cubit.taskId)));

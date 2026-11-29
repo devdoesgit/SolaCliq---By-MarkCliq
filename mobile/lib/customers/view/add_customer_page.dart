@@ -8,6 +8,7 @@ import 'package:sola_ui/sola_ui.dart';
 import 'package:solacliq/app/dev/quick_forms.dart';
 import 'package:solacliq/app/routes.dart';
 import 'package:solacliq/app/widgets/mobile_formatter.dart';
+import 'package:solacliq/app/widgets/reveal_error.dart';
 import 'package:solacliq/auth/view/auth_text.dart';
 import 'package:solacliq/customers/cubit/add_customer_cubit.dart';
 import 'package:solacliq/customers/cubit/site_location_cubit.dart';
@@ -204,7 +205,29 @@ class _AddCustomerFlowState extends State<AddCustomerFlow> {
           break;
       }
     });
-    return _errors.values.every((e) => e == null);
+    final ok = _errors.values.every((e) => e == null);
+    // In the order they appear: the first with an error is shown, so the
+    // consent tick below the documents isn't missed.
+    if (!ok) {
+      revealFirstError(context, [
+        for (final (field, key) in const [
+          ('name', ValueKey('customer_name')),
+          ('mobile', ValueKey('customer_mobile')),
+          ('email', ValueKey('customer_email')),
+          ('address', ValueKey('customer_address')),
+          ('cityPin', ValueKey('customer_city_pin')),
+          ('state', Key('customer_state')),
+          ('discom', Key('customer_discom')),
+          ('consumer', ValueKey('customer_consumer')),
+          ('sanctioned', ValueKey('customer_sanctioned')),
+          ('proposed', ValueKey('customer_proposed')),
+          ('roof', Key('customer_roof')),
+          ('consent', Key('customer_consent')),
+        ])
+          (_errors[field] != null, key),
+      ]);
+    }
+    return ok;
   }
 
   void _next() {

@@ -51,6 +51,30 @@ void main() {
       expect(find.text('Step 1 of 3'), findsOneWidget);
     });
 
+    testWidgets('a missed field below the fold is scrolled into view', (
+      tester,
+    ) async {
+      // A short phone: the state row starts under the Next button.
+      tester.view.physicalSize = const Size(1080, 1300);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await pump(tester);
+      await tester.enterText(_input('customer_name'), 'Test Customer');
+      await tester.enterText(_input('customer_mobile'), '98140 22671');
+      await tester.enterText(_input('customer_email'), 't@example.com');
+      await tester.enterText(_input('customer_address'), 'H 1');
+      await tester.enterText(_input('customer_city_pin'), 'Mohali 160062');
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 600));
+      await tester.pumpAndSettle();
+      final state = find.byKey(const Key('customer_state'));
+      expect(state.hitTestable(), findsNothing);
+
+      await tester.tapKey('add_customer_next');
+      await tester.pumpAndSettle();
+      expect(state.hitTestable(), findsOneWidget);
+      expect(find.text('Step 1 of 3'), findsOneWidget);
+    });
+
     testWidgets('details then site, with back keeping what was typed', (
       tester,
     ) async {

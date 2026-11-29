@@ -73,6 +73,7 @@ class WorkerShellView extends StatefulWidget {
 class _WorkerShellViewState extends State<WorkerShellView> {
   WorkerTab _tab = WorkerTab.home;
   TaskView _tasksView = TaskView.today;
+  final _home = GlobalKey<OrgHomeViewState>();
   final _expenses = GlobalKey<ExpensesTabState>();
 
   void _go(WorkerTab tab, {TaskView? view}) {
@@ -86,7 +87,9 @@ class _WorkerShellViewState extends State<WorkerShellView> {
         unawaited(context.read<TasksCubit>().load());
       case WorkerTab.expenses:
         unawaited(_expenses.currentState?.reload());
-      case WorkerTab.home || WorkerTab.profile:
+      case WorkerTab.home:
+        _home.currentState?.reload();
+      case WorkerTab.profile:
         break;
     }
   }
@@ -134,6 +137,7 @@ class _WorkerShellViewState extends State<WorkerShellView> {
             workspace: widget.workspace,
             canSwitch: widget.canSwitch,
             onOpen: _open,
+            viewKey: _home,
           ),
           TasksTab(initialView: _tasksView),
           ExpensesTab(key: _expenses, orgId: widget.workspace.orgId),

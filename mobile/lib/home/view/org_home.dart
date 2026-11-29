@@ -29,6 +29,7 @@ class OrgHome extends StatelessWidget {
     required this.workspace,
     required this.canSwitch,
     this.onOpen,
+    this.viewKey,
     super.key,
   });
 
@@ -40,6 +41,9 @@ class OrgHome extends StatelessWidget {
   /// avatar asks for (`see_all`, `profile` or the server's action).
   final ValueChanged<String>? onOpen;
 
+  /// Lets a role's tabs reload the home ([OrgHomeViewState.reload]).
+  final GlobalKey<OrgHomeViewState>? viewKey;
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
@@ -49,6 +53,7 @@ class OrgHome extends StatelessWidget {
         role: workspace.role,
       ),
       child: OrgHomeView(
+        key: viewKey,
         account: account,
         workspace: workspace,
         canSwitch: canSwitch,
@@ -76,10 +81,10 @@ class OrgHomeView extends StatefulWidget {
   final ValueChanged<String>? onOpen;
 
   @override
-  State<OrgHomeView> createState() => _OrgHomeViewState();
+  State<OrgHomeView> createState() => OrgHomeViewState();
 }
 
-class _OrgHomeViewState extends State<OrgHomeView> {
+class OrgHomeViewState extends State<OrgHomeView> {
   MockPersonaInterceptor? _mock;
   StreamSubscription<PushMessage>? _pushes;
 
@@ -106,6 +111,12 @@ class _OrgHomeViewState extends State<OrgHomeView> {
   }
 
   Future<void> _load() => context.read<OrgHomeCubit>().load();
+
+  /// Fresh numbers when the home is shown again: a tab opened, or back
+  /// from adding a customer.
+  void reload() {
+    if (_active) unawaited(_load());
+  }
 
   bool get _active => widget.workspace.orgStatus == OrgStatus.active;
 

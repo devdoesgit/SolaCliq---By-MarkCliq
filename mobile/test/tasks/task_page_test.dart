@@ -66,6 +66,37 @@ void main() {
       expect(find.textContaining('route:/tasks/t1/camera'), findsOneWidget);
     });
 
+    testWidgets('back from the camera, the task is read again', (tester) async {
+      var reads = 0;
+      when(() => tasks.get(any(), any()))
+          .thenAnswer((_) async => ++reads == 1 ? assignedTask() : readyTask());
+      final router = await tester.pumpApp(
+        BlocProvider(
+          create: (_) {
+            final cubit = TaskCubit(
+              tasks,
+              MockUploadRepository(),
+              orgId: 'o1',
+              taskId: 't1',
+            );
+            unawaited(cubit.load());
+            return cubit;
+          },
+          child: const TaskPage(),
+        ),
+        repositories: [RepositoryProvider<TaskRepository>.value(value: tasks)],
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('task_add_photos')));
+      await tester.tap(find.byKey(const Key('task_add_photos')));
+      await tester.pumpAndSettle();
+
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(reads, 2);
+      expect(find.byKey(const Key('task_submit')), findsOneWidget);
+    });
+
     testWidgets('ticking a step tells the server', (tester) async {
       when(
         () => tasks.setChecklistItem(

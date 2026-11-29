@@ -83,7 +83,7 @@ void main() {
 
   setUpAll(() => registerFallbackValue(OrgRole.worker));
 
-  Future<void> pumpHome(
+  Future<GoRouter> pumpHome(
     WidgetTester tester,
     Workspace current, {
     List<AccountMembership> memberships = const [],
@@ -95,7 +95,7 @@ void main() {
     when(() => workspace.state).thenReturn(
       WorkspaceReady(testAccount(memberships: memberships), current, options),
     );
-    await tester.pumpApp(
+    final router = await tester.pumpApp(
       const HomePage(),
       workspaceCubit: workspace,
       repositories: [
@@ -108,6 +108,7 @@ void main() {
       ],
     );
     await tester.pumpAndSettle();
+    return router;
   }
 
   group(HomePage, () {
@@ -211,6 +212,17 @@ void main() {
       expect(find.text('No expenses yet.'), findsOneWidget);
     });
 
+    testWidgets('worker: back on the home tab, its numbers are asked again', (
+      tester,
+    ) async {
+      await pumpHome(tester, MemberWorkspace(worker), memberships: [worker]);
+      await tester.tapKey('tab_expenses');
+      await tester.pumpAndSettle();
+      await tester.tapKey('tab_home');
+      await tester.pumpAndSettle();
+      verify(() => homes.orgHome('o1', OrgRole.worker)).called(2);
+    });
+
     testWidgets('worker: a row opens its task', (tester) async {
       await pumpHome(tester, MemberWorkspace(worker), memberships: [worker]);
       await tester.tapKey('home_row_t1');
@@ -223,6 +235,21 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('tab_add_customer')));
       await tester.pumpAndSettle();
       expect(find.text('route:/customers/new'), findsOneWidget);
+    });
+
+    testWidgets('agent: back from adding a customer, the home is asked again', (
+      tester,
+    ) async {
+      final router = await pumpHome(
+        tester,
+        MemberWorkspace(agent),
+        memberships: [agent],
+      );
+      await tester.tap(find.byKey(const ValueKey('tab_add_customer')));
+      await tester.pumpAndSettle();
+      router.pop();
+      await tester.pumpAndSettle();
+      verify(() => homes.orgHome('o2', OrgRole.agent)).called(2);
     });
 
     testWidgets('customer: track and payments tabs', (tester) async {

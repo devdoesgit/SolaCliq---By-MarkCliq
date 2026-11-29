@@ -107,6 +107,7 @@ class SalesShell extends StatefulWidget {
 class _SalesShellState extends State<SalesShell> {
   String _tab = 'home';
   CustomerFilter _filter = CustomerFilter.all;
+  final _home = GlobalKey<OrgHomeViewState>();
   final _customers = GlobalKey<CustomersTabState>();
   final _earnings = GlobalKey<EarningsTabState>();
 
@@ -117,6 +118,8 @@ class _SalesShellState extends State<SalesShell> {
     });
     // Fresh lists each time a tab is opened.
     switch (tab) {
+      case 'home':
+        _home.currentState?.reload();
       case 'customers':
         _customers.currentState?.reload();
       case 'earnings':
@@ -135,7 +138,10 @@ class _SalesShellState extends State<SalesShell> {
 
   Future<void> _add() async {
     await context.push(AppRoutes.addCustomer);
-    if (mounted) _customers.currentState?.reload();
+    if (!mounted) return;
+    // The home's counts and recent customers include the new one.
+    _home.currentState?.reload();
+    _customers.currentState?.reload();
   }
 
   @override
@@ -155,6 +161,7 @@ class _SalesShellState extends State<SalesShell> {
             workspace: w,
             canSwitch: widget.canSwitch,
             onOpen: _open,
+            viewKey: _home,
           ),
         ),
         _Tab(
@@ -217,6 +224,7 @@ class CustomerShell extends StatefulWidget {
 
 class _CustomerShellState extends State<CustomerShell> {
   String _tab = 'home';
+  final _home = GlobalKey<OrgHomeViewState>();
   final _track = GlobalKey<TrackTabState>();
   final _payments = GlobalKey<PaymentsTabState>();
   PushController? _push;
@@ -245,6 +253,8 @@ class _CustomerShellState extends State<CustomerShell> {
   void _go(String tab) {
     setState(() => _tab = tab);
     switch (tab) {
+      case 'home':
+        _home.currentState?.reload();
       case 'track':
         _track.currentState?.reload();
       case 'payments':
@@ -276,6 +286,7 @@ class _CustomerShellState extends State<CustomerShell> {
             workspace: w,
             canSwitch: widget.canSwitch,
             onOpen: _open,
+            viewKey: _home,
           ),
         ),
         _Tab(
