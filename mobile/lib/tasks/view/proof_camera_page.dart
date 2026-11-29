@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:camera/camera.dart';
 import 'package:flutter/services.dart';
@@ -11,17 +13,25 @@ import 'package:solacliq/auth/view/auth_text.dart';
 import 'package:solacliq/l10n/l10n.dart';
 import 'package:solacliq/tasks/cubit/task_cubit.dart';
 import 'package:solacliq/tasks/data/task_repository.dart';
+import 'package:solacliq/tasks/stamp/photo_stamper.dart';
 import 'package:solacliq/tasks/view/capture_problems.dart';
 import 'package:solacliq/tasks/view/location_note.dart';
 import 'package:solacliq/tasks/view/task_text.dart';
 import 'package:solacliq/uploads/data/upload_repository.dart';
+import 'package:solacliq/workspace/data/workspace.dart';
+import 'package:solacliq/workspace/view/company_logo.dart';
 
 /// Takes a task's proof photos, one slot at a time, from the live camera
 /// only, recording where (GPS and its accuracy) and when each was taken.
+/// Each photo is geotagged before upload: a stamp with the place, time and
+/// [workspace]'s company, and GPS in its EXIF (F24).
 ///
 /// Opened from a task, it returns there when the last photo is in.
 class ProofCameraPage extends StatefulWidget {
-  const new({this.slotId, super.key});
+  const new({required this.workspace, this.slotId, super.key});
+
+  /// The company the task is for, named on each photo's stamp.
+  final MemberWorkspace workspace;
 
   /// The slot to start with; the first without a photo by default.
   final String? slotId;
@@ -50,6 +60,8 @@ class _ProofCameraPageState extends State<ProofCameraPage>
   // They've read why location is used, this visit.
   bool _explained = false;
   bool _shooting = false;
+  // The company's logo for the stamp, once loaded.
+  ui.Image? _logo;
 
   @override
   void initState() {
@@ -57,10 +69,23 @@ class _ProofCameraPageState extends State<ProofCameraPage>
     _slotId = widget.slotId;
     WidgetsBinding.instance.addObserver(this);
     unawaited(_start());
+    unawaited(_loadLogo());
+  }
+
+  Future<void> _loadLogo() async {
+    final url = widget.workspace.orgLogoUrl;
+    if (url == null) return;
+    final logo = await loadLogo(url);
+    if (mounted) {
+      _logo = logo;
+    } else {
+      logo?.dispose();
+    }
   }
 
   @override
   void dispose() {
+    _logo?.dispose();
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_positions?.cancel());
     unawaited(_camera?.dispose());
@@ -158,10 +183,16 @@ class _ProofCameraPageState extends State<ProofCameraPage>
         Geolocator.getPositionStream(
           locationSettings: const LocationSettings(),
         ).listen(
-          (p) => _update(() {
-            _position = p;
-            _problems.location = null;
-          }),
+          (p) {
+            // The site's address and map, looked up before the first photo.
+            if (_position == null && mounted) {
+              context.read<PhotoStamper>().prepare(p.latitude, p.longitude);
+            }
+            _update(() {
+              _position = p;
+              _problems.location = null;
+            });
+          },
           onError: (Object _) =>
               _update(() => _problems.location = CaptureProblem.locationOff),
         );
@@ -184,19 +215,29 @@ class _ProofCameraPageState extends State<ProofCameraPage>
     if (camera == null || position == null || _shooting) return;
     setState(() => _shooting = true);
     final cubit = context.read<TaskCubit>();
+    final stamper = context.read<PhotoStamper>();
     try {
       final shot = await camera.takePicture();
+      final fix = CaptureFix(
+        lat: position.latitude,
+        lng: position.longitude,
+        accuracyM: position.accuracy,
+        takenAt: DateTime.now(),
+        mocked: position.isMocked,
+      );
+      final stamped = await stamper.stamp(
+        photo: await shot.readAsBytes(),
+        fix: fix,
+        company: widget.workspace.orgName,
+        logo: _logo,
+      );
+      // The stamped photo is the only copy, shown until the server's link.
+      await File(shot.path).writeAsBytes(stamped, flush: true);
       final ok = await cubit.addPhoto(
         slotId: slot.id,
-        file: UploadFile(name: shot.name, bytes: await shot.readAsBytes()),
+        file: UploadFile(name: shot.name, bytes: stamped),
         localUrl: 'file:${shot.path}',
-        fix: CaptureFix(
-          lat: position.latitude,
-          lng: position.longitude,
-          accuracyM: position.accuracy,
-          takenAt: DateTime.now(),
-          mocked: position.isMocked,
-        ),
+        fix: fix,
       );
       if (!mounted || !ok) return;
       await HapticFeedback.mediumImpact();
@@ -206,8 +247,11 @@ class _ProofCameraPageState extends State<ProofCameraPage>
       } else {
         setState(() => _slotId = next.id);
       }
-    } on CameraException {
-      // Shown as the cubit's failure would be: try again.
+    } on Exception {
+      /*
+        The camera or the stamp failed: nothing is uploaded, and the
+        shutter is ready to try again, as for a failed upload
+      */
     } finally {
       if (mounted) setState(() => _shooting = false);
     }

@@ -231,7 +231,10 @@ class AppRouter {
                   context,
                   state,
                   current,
-                  ProofCameraPage(slotId: state.uri.queryParameters['slot']),
+                  ProofCameraPage(
+                    workspace: current,
+                    slotId: state.uri.queryParameters['slot'],
+                  ),
                 ),
               ),
             ),

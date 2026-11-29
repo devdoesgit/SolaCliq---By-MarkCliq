@@ -8,6 +8,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:solacliq/tasks/cubit/task_cubit.dart';
 import 'package:solacliq/tasks/view/proof_camera_page.dart';
+import 'package:solacliq/workspace/data/workspace.dart';
 
 import '../helpers/helpers.dart';
 import 'task_fixtures.dart';
@@ -86,7 +87,7 @@ void main() {
     await tester.pumpApp(
       BlocProvider<TaskCubit>.value(
         value: cubit,
-        child: const ProofCameraPage(),
+        child: ProofCameraPage(workspace: MemberWorkspace(testMembership())),
       ),
     );
     await tester.pumpAndSettle();

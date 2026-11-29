@@ -27,6 +27,8 @@ import 'package:solacliq/profile/data/profile_repository.dart';
 import 'package:solacliq/push/push_controller.dart';
 import 'package:solacliq/quotes/data/quote_repository.dart';
 import 'package:solacliq/tasks/data/task_repository.dart';
+import 'package:solacliq/tasks/stamp/photo_stamper.dart';
+import 'package:solacliq/tasks/stamp/site_place.dart';
 import 'package:solacliq/uploads/data/upload_repository.dart';
 import 'package:solacliq/workspace/cubit/workspace_cubit.dart';
 import 'package:solacliq/workspace/data/workspace_store.dart';
@@ -178,6 +180,12 @@ class _AppState extends State<App> {
           create: (_) => RegistrationRepository(_api.getCustomersApi()),
         ),
         RepositoryProvider(create: (_) => TaskRepository(_api.getTasksApi())),
+        RepositoryProvider(
+          create: (_) => PhotoStamper(
+            // The demo never goes online.
+            SiteLookup(enabled: !widget.config.showDemoControls),
+          ),
+        ),
         RepositoryProvider(
           create: (_) => AttendanceRepository(
             _api.getAttendanceApi(),

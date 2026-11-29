@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:ui' as ui;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sola_ui/sola_ui.dart';
@@ -101,4 +104,37 @@ class LogoImage extends ImageProvider<LogoImage> {
 
   @override
   int get hashCode => _path.hashCode;
+}
+
+/// The logo at [url] as an image to draw, or null when it doesn't load
+/// within [timeout]. The caller disposes it.
+Future<ui.Image?> loadLogo(
+  String url, {
+  Duration timeout = const Duration(seconds: 3),
+}) {
+  final done = Completer<ui.Image?>();
+  final stream = LogoImage(url).resolve(ImageConfiguration.empty);
+  late final ImageStreamListener listener;
+  void finish(ui.Image? image) {
+    stream.removeListener(listener);
+    if (done.isCompleted) {
+      image?.dispose();
+    } else {
+      done.complete(image);
+    }
+  }
+
+  listener = ImageStreamListener((info, _) {
+    final image = info.image.clone();
+    info.dispose();
+    finish(image);
+  }, onError: (_, _) => finish(null));
+  stream.addListener(listener);
+  return done.future.timeout(
+    timeout,
+    onTimeout: () {
+      stream.removeListener(listener);
+      return null;
+    },
+  );
 }
