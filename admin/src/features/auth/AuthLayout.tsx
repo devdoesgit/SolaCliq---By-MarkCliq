@@ -1,28 +1,21 @@
 import type { FormEvent, ReactNode } from 'react';
 import { Link } from 'react-router';
-import hero from '../../assets/hero-install.jpg';
 import icon from '../../assets/solacliq-icon.svg';
+import wordmark from '../../assets/solacliq-wordmark-black.svg';
 import { APP_NAME } from '../../config';
 
-/** The photo on the left, the work on the right: every screen outside a company. */
+/** The brand on the left, the work on the right: every screen outside a company. */
 export function AuthFrame({ children }: { children: ReactNode }) {
   return (
     <div className="auth">
-      <aside className="auth-photo" aria-label="About">
-        <img src={hero} alt="" />
-        <div className="auth-claim">
-          <p className="auth-claim-title">Run every install from one place.</p>
-          <p>Tasks, customers, commissions and expenses for your EPC.</p>
-        </div>
+      <aside className="auth-panel" aria-label={`About ${APP_NAME}`}>
+        {/* On the sun's colour: the icon brings its own tile, the wordmark is one colour. */}
+        <img className="auth-icon" src={icon} alt="" width={88} height={88} />
+        <img className="auth-wordmark" src={wordmark} alt={APP_NAME} width={243} height={100} />
+        <p className="auth-tagline">Every solar install, in one place.</p>
       </aside>
       <main className="auth-main">
-        <p className="auth-brand">
-          <img src={icon} alt="" />
-          <span>
-            {APP_NAME} <span className="auth-brand-for">for EPCs</span>
-          </span>
-        </p>
-        {children}
+        <div className="auth-work">{children}</div>
         <p className="auth-legal">
           <Link to="/terms">Terms of Use</Link> <Link to="/privacy">Privacy Policy</Link>
         </p>

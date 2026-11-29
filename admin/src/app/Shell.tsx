@@ -10,6 +10,19 @@ export interface NavItem {
   label: string;
   icon: IconName;
   count?: number;
+  /** A quiet heading over a run of links; links without one stand alone. */
+  group?: string;
+}
+
+/** Consecutive links that share a group, in order. */
+function grouped(nav: NavItem[]) {
+  const runs: { group?: string; items: NavItem[] }[] = [];
+  for (const item of nav) {
+    const last = runs.at(-1);
+    if (last && last.group === item.group) last.items.push(item);
+    else runs.push({ group: item.group, items: [item] });
+  }
+  return runs;
 }
 
 const SHOWN_MS = 6000;
@@ -93,11 +106,16 @@ export function Shell({
           <div className="side-body">
             {nav && (
               <nav className="side-nav" aria-label="Main">
-                {nav.map(({ to, label, icon, count }) => (
-                  <NavLink key={to} to={to} end={to === '/'} className="side-link">
-                    <Icon name={icon} size={19} />
-                    {label} {!!count && <span className="side-count">{count}</span>}
-                  </NavLink>
+                {grouped(nav).map(({ group, items }) => (
+                  <div key={items[0].to} className="side-group">
+                    {group && <p className="side-group-title">{group}</p>}
+                    {items.map(({ to, label, icon, count }) => (
+                      <NavLink key={to} to={to} end={to === '/'} className="side-link">
+                        <Icon name={icon} size={18} />
+                        {label} {!!count && <span className="side-count">{count}</span>}
+                      </NavLink>
+                    ))}
+                  </div>
                 ))}
               </nav>
             )}

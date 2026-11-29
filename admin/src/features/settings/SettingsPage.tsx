@@ -21,11 +21,11 @@ const UPI_ID = /^[A-Za-z0-9._-]{2,64}@[A-Za-z][A-Za-z0-9]{1,63}$/;
 
 /** The stages (F19), the logo (W6), the UPI id (W4) and the lead key (F20). */
 export function SettingsPage() {
-  const { orgId, name, to } = useOrg();
+  const { orgId, to } = useOrg();
   const settings = useSettings(orgId);
   return (
     <>
-      <PageHeader title="Settings" meta={name} />
+      <PageHeader title="Settings" />
       <QueryState query={settings}>
         {(s) => (
           <div className="settings">

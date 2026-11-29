@@ -33,7 +33,7 @@ function load(m: Member): string {
 
 /** W1 (F3): the admin, installers and agents. */
 export function TeamPage() {
-  const { orgId, name, to } = useOrg();
+  const { orgId, to } = useOrg();
   const [params] = useSearchParams();
   const role = readFilter(params.get('role'), FILTERS, '');
   const members = usePages(orgId, ['members', role], (cursor, signal) =>
@@ -50,7 +50,7 @@ export function TeamPage() {
     <>
       <PageHeader
         title="Team"
-        meta={items.length && !members.hasNextPage ? count(items.length, 'member') : name}
+        meta={items.length && !members.hasNextPage ? count(items.length, 'member') : undefined}
         actions={
           <Link className="sc-btn sc-btn-primary sc-btn-compact" to={to('team/add')}>
             <Icon name="plus" size={16} />

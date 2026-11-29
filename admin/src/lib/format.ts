@@ -115,12 +115,6 @@ export function formatLongDay(value: Date | string): string {
   return `${names[inIndia(value).getUTCDay()]}, ${formatShortDate(value)}`;
 }
 
-/** `Good morning`, by India's clock. */
-export function greeting(now: Date = new Date()): string {
-  const hour = inIndia(now).getUTCHours();
-  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-}
-
 /** A calendar day from the API (`2026-10-18`) as `18 Oct 2026`. */
 export function formatDay(day: string): string {
   const [year, month, date] = day.split('-').map(Number);

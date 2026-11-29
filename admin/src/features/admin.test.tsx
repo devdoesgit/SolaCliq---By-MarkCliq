@@ -330,7 +330,7 @@ async function fill(label: string, value: string) {
 describe('companies', () => {
   it('one active company opens on its overview', async () => {
     const router = open('/');
-    expect(await screen.findByRole('heading', { name: /^Good / })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Welcome/ })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/c/${ORG}/overview`);
   });
 
@@ -346,7 +346,7 @@ describe('companies', () => {
     me = admin(membership('a'), membership('b'));
     const router = open('/c/a/tasks');
     await userEvent.selectOptions(await screen.findByLabelText('Company'), 'b');
-    await screen.findByRole('heading', { name: /^Good / });
+    await screen.findByRole('heading', { name: /^Welcome/ });
     expect(router.state.location.pathname).toBe('/c/b/overview');
   });
 
@@ -380,7 +380,7 @@ describe('companies', () => {
       return answer(401, {});
     };
     open(`/c/${ORG}/customers`);
-    expect(await screen.findByRole('heading', { name: 'Admin log in' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
   });
 });
 
@@ -857,7 +857,9 @@ describe('inbox', () => {
       'href',
       `/c/${ORG}/tasks/t1`,
     );
-    expect(await screen.findByRole('link', { name: 'Tasks 1' })).toBeInTheDocument();
+    // The sidebar's count; the list's chip says the same.
+    const sidebar = screen.getByRole('navigation', { name: 'Main' });
+    expect(await within(sidebar).findByRole('link', { name: 'Tasks 1' })).toBeInTheDocument();
   });
 
   it('says when nothing waits', async () => {
@@ -1049,7 +1051,7 @@ describe('found running the real site', () => {
 
   it("the next person on a shared computer isn't sent into the last one's company", async () => {
     const router = await signIn('/c/someone-elses/team', admin(membership(ORG)));
-    expect(await screen.findByRole('heading', { name: /^Good / })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Welcome/ })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/c/${ORG}/overview`);
   });
 
@@ -1207,7 +1209,8 @@ describe('leads (F20)', () => {
       );
     open(`/c/${ORG}/overview`);
     expect(await screen.findByText('Asha Lead · Meta ad')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^Leads 1$/ })).toBeInTheDocument();
+    const sidebar = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(sidebar).getByRole('link', { name: /^Leads 1$/ })).toBeInTheDocument();
   });
 });
 

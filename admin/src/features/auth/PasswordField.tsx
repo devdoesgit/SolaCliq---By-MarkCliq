@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { TextField, type TextFieldProps } from '../../components';
 
-/** A password field with "Show password" on its label's line. */
+/**
+ * A password field with "Show password" on its label's line, or inside
+ * the field when the label is hidden.
+ */
 export function PasswordField(props: Omit<TextFieldProps, 'type'>) {
   const [visible, setVisible] = useState(false);
   return (
-    <div className="password">
+    <div className={props.hideLabel ? 'password password-inside' : 'password'}>
       <TextField {...props} type={visible ? 'text' : 'password'} />
       <button
         type="button"
@@ -13,7 +16,8 @@ export function PasswordField(props: Omit<TextFieldProps, 'type'>) {
         aria-pressed={visible}
         onClick={() => setVisible((v) => !v)}
       >
-        {visible ? 'Hide password' : 'Show password'}
+        {visible ? 'Hide' : 'Show'}
+        <span className={props.hideLabel ? 'visually-hidden' : undefined}> password</span>
       </button>
     </div>
   );

@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { APP_NAME } from '../config';
 import { Icon } from './Icon';
 
-/** A screen's top: a line of where you are, its title, and on the right the actions. */
+/** A screen's top: its title, a quiet line under it, and on the right the actions. */
 export function PageHeader({
   title,
   meta,
@@ -24,8 +24,8 @@ export function PageHeader({
   return (
     <header className="page-head">
       <div className="page-head-main">
-        {meta && <div className="page-meta">{meta}</div>}
         <h1 className="page-title">{title}</h1>
+        {meta && <div className="page-meta">{meta}</div>}
       </div>
       {(back || actions) && (
         <div className="actions">

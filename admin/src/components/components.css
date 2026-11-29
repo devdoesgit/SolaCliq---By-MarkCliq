@@ -131,6 +131,23 @@
 
 /* The artboards' chevron, not the browser's arrow. An image, since the
    colour can't come from a variable inside a data URL: it is --muted. */
+.sc-input-icon {
+  position: relative;
+}
+
+.sc-input-icon > .icon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-14);
+  color: var(--faint);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.sc-input-icon > .sc-input {
+  padding-left: calc(var(--space-14) + var(--space-28));
+}
+
 select.sc-input {
   appearance: none;
   padding-right: var(--space-34);

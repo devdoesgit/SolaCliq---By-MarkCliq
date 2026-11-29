@@ -5,17 +5,17 @@ import type { LeadStatus, LeadSummary, Member } from '../../api/types';
 import { useAgents, usePages } from '../../app/data';
 import { useOrg } from '../../app/org';
 import {
-  Button,
   DialogButton,
   Icon,
   PageHeader,
-  QueryState,
+  PagedTable,
   StatusPill,
   readFilter,
 } from '../../components';
 import { formatWhen } from '../../lib/format';
 import { LEAD } from '../../lib/labels';
 import { Search } from '../customers/CustomersPage';
+import { useReview } from '../inbox/queries';
 import { ChooseAgentDialog, GiveDialog } from './LeadDialogs';
 
 const FILTERS: { value: LeadStatus | ''; label: string }[] = [
@@ -29,9 +29,15 @@ const FILTERS: { value: LeadStatus | ''; label: string }[] = [
 // More agents than this, and "Give to" opens a list instead of chips.
 const AGENT_CHIPS = 4;
 
-/** F20: the company's landing-page leads, newest first. */
+/*
+  F20: the company's landing-page leads, newest first, as a table to
+  work down: who, where they stand, where they came from, who has them,
+  when they arrived, and a call
+*/
 export function LeadsPage() {
   const { orgId, to } = useOrg();
+  // The same count the sidebar shows: new leads waiting for someone.
+  const waiting = useReview(orgId).data?.leads.length;
   const [params, setParams] = useSearchParams();
   const status = readFilter(params.get('status'), FILTERS, 'new');
   const q = params.get('q') ?? '';
@@ -47,7 +53,6 @@ export function LeadsPage() {
       }),
     ),
   );
-  const items = leads.data?.pages.flatMap((page) => page.items);
 
   function search(value: string) {
     const next = new URLSearchParams(params);
@@ -68,76 +73,82 @@ export function LeadsPage() {
               to={`${to('leads')}?status=${option.value || 'all'}`}
               aria-current={option.value === status ? 'true' : undefined}
             >
+              {option.value && (
+                <span className={`dot lead-dot-${option.value}`} aria-hidden="true" />
+              )}
               {option.label}
+              {option.value === 'new' && !!waiting && <span className="chip-count">{waiting}</span>}
             </Link>
           ))}
         </nav>
         <Search value={q} onSearch={search} placeholder="Name, phone, email or city" />
       </div>
-      <QueryState query={leads}>
-        {() =>
-          !items?.length ? (
-            <p className="empty">
-              {q
-                ? 'No lead matches that.'
-                : status === 'new'
-                  ? 'No new leads. They arrive here the moment someone fills your landing page.'
-                  : 'No leads here.'}
-            </p>
-          ) : (
-            <>
-              <ul className="leads">
-                {items.map((lead) => (
-                  <LeadCard key={lead.id} lead={lead} agents={agents.data ?? []} />
-                ))}
-              </ul>
-              {leads.hasNextPage && (
-                <div className="more">
-                  <Button
-                    compact
-                    disabled={leads.isFetchingNextPage}
-                    onClick={() => void leads.fetchNextPage()}
-                  >
-                    Show more
-                  </Button>
-                </div>
-              )}
-            </>
-          )
-        }
-      </QueryState>
+      <div className="card card-list leads-table">
+        <PagedTable
+          query={leads}
+          caption="Leads"
+          rowKey={(lead) => lead.id}
+          empty={
+            q
+              ? 'No lead matches that.'
+              : status === 'new'
+                ? 'No new leads. They arrive here the moment someone fills your landing page.'
+                : 'No leads here.'
+          }
+          columns={[
+            {
+              label: 'Lead',
+              render: (lead) => (
+                <span className="cell-main">
+                  <Link className="row-title row-link" to={to(`leads/${lead.id}`)}>
+                    {lead.name}
+                  </Link>
+                  <span className="cell-sub t-num">{lead.phone}</span>
+                </span>
+              ),
+            },
+            {
+              label: 'Status',
+              render: (lead) => <StatusPill {...LEAD[lead.status]} />,
+            },
+            {
+              label: 'Source',
+              render: (lead) => (
+                <span className="cell-main">
+                  <span>{lead.source}</span>
+                  {lead.city && <span className="cell-sub">{lead.city}</span>}
+                </span>
+              ),
+            },
+            {
+              label: 'Agent',
+              render: (lead) => <GiveTo lead={lead} agents={agents.data ?? []} />,
+            },
+            {
+              label: 'Received',
+              render: (lead) => <span className="cell-sub">{formatWhen(lead.received_at)}</span>,
+            },
+            {
+              label: 'Call',
+              end: true,
+              render: (lead) => (
+                <a className="sc-btn sc-btn-compact" href={`tel:+91${lead.phone}`}>
+                  <Icon name="phone" size={16} />
+                  <span>
+                    Call <span className="visually-hidden">{lead.phone}</span>
+                  </span>
+                </a>
+              ),
+            },
+          ]}
+        />
+      </div>
       <p className="list-hint">
         Each lead comes from your landing page with the key in{' '}
         <Link to={to('settings')}>Settings</Link>. Give it to a Sales Agent and they call from the
         app.
       </p>
     </>
-  );
-}
-
-function LeadCard({ lead, agents }: { lead: LeadSummary; agents: Member[] }) {
-  const { to } = useOrg();
-  const status = LEAD[lead.status];
-  return (
-    <li className="card lead-card">
-      <div className="lead-head">
-        <div className="lead-who">
-          <Link className="row-title row-link" to={to(`leads/${lead.id}`)}>
-            {lead.name}
-          </Link>
-          <span className="cell-sub">{formatWhen(lead.received_at)}</span>
-        </div>
-        <StatusPill label={status.label} tone={status.tone} />
-      </div>
-      <p className="cell-sub">{[lead.city, lead.source].filter(Boolean).join(' · ')}</p>
-      <div className="lead-band">
-        <a className="sc-btn sc-btn-compact" href={`tel:+91${lead.phone}`}>
-          <Icon name="phone" size={16} />
-          <span>Call {lead.phone}</span>
-        </a>
-        <GiveTo lead={lead} agents={agents} />
-      </div>
-    </li>
   );
 }
 

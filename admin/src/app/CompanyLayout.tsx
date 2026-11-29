@@ -8,18 +8,30 @@ import { Shell } from './Shell';
 
 type Part = 'tasks' | 'registrations' | 'commissions' | 'expenses' | 'payments' | 'leads';
 
-// The design's order, with the three screens it predates in its style.
-const NAV: { path: string; label: string; icon: IconName; waiting?: Part }[] = [
+// Grouped by what the admin is doing; Overview and Settings stand alone.
+const NAV: { path: string; label: string; icon: IconName; waiting?: Part; group?: string }[] = [
   { path: 'overview', label: 'Overview', icon: 'overview' },
-  { path: 'tasks', label: 'Tasks', icon: 'tasks', waiting: 'tasks' },
-  { path: 'customers', label: 'Customers', icon: 'customers', waiting: 'registrations' },
-  { path: 'projects', label: 'Projects', icon: 'projects' },
-  { path: 'commissions', label: 'Commissions', icon: 'commissions', waiting: 'commissions' },
-  { path: 'expenses', label: 'Expenses', icon: 'expenses', waiting: 'expenses' },
-  { path: 'leads', label: 'Leads', icon: 'leads', waiting: 'leads' },
-  { path: 'payments', label: 'Payments', icon: 'payments', waiting: 'payments' },
-  { path: 'attendance', label: 'Attendance', icon: 'attendance' },
-  { path: 'team', label: 'Team', icon: 'team' },
+  { path: 'tasks', label: 'Tasks', icon: 'tasks', waiting: 'tasks', group: 'Work' },
+  { path: 'projects', label: 'Projects', icon: 'projects', group: 'Work' },
+  {
+    path: 'customers',
+    label: 'Customers',
+    icon: 'customers',
+    waiting: 'registrations',
+    group: 'Work',
+  },
+  { path: 'leads', label: 'Leads', icon: 'leads', waiting: 'leads', group: 'Work' },
+  {
+    path: 'commissions',
+    label: 'Commissions',
+    icon: 'commissions',
+    waiting: 'commissions',
+    group: 'Money',
+  },
+  { path: 'expenses', label: 'Expenses', icon: 'expenses', waiting: 'expenses', group: 'Money' },
+  { path: 'payments', label: 'Payments', icon: 'payments', waiting: 'payments', group: 'Money' },
+  { path: 'team', label: 'Team', icon: 'team', group: 'People' },
+  { path: 'attendance', label: 'Attendance', icon: 'attendance', group: 'People' },
   { path: 'settings', label: 'Settings', icon: 'settings' },
 ];
 
@@ -111,11 +123,12 @@ export function CompanyLayout() {
       nav={
         closed
           ? undefined
-          : NAV.map(({ path, label, icon: glyph, waiting }) => ({
+          : NAV.map(({ path, label, icon: glyph, waiting, group }) => ({
               to: scope.to(path),
               label,
               icon: glyph,
               count: waiting && review.data?.[waiting].length,
+              group,
             }))
       }
       role="Admin"

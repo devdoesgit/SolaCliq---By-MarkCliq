@@ -21,7 +21,7 @@ import { useReview } from '../inbox/queries';
 
 /** W2: who the sales team sent in, new requests first. Verified ones open as projects. */
 export function CustomersPage() {
-  const { orgId, name, to } = useOrg();
+  const { orgId, to } = useOrg();
   const [params, setParams] = useSearchParams();
   const review = useReview(orgId);
   const waiting = review.data?.registrations.length;
@@ -57,7 +57,7 @@ export function CustomersPage() {
 
   return (
     <>
-      <PageHeader title="Customers" meta={name} />
+      <PageHeader title="Customers" />
       <div className="toolbar">
         <Filters name="status" label="Registration" options={filters} value={status} />
         <Search value={q} onSearch={search} />

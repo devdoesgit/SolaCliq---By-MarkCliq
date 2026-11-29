@@ -28,7 +28,11 @@ export function LoginPage() {
       password: validateExistingPassword(password),
     };
     setErrors(next);
-    if (next.email || next.password) return;
+    if (next.email || next.password) {
+      const first = next.email ? 'email' : 'password';
+      (event.currentTarget.elements.namedItem(first) as HTMLInputElement).focus();
+      return;
+    }
     // PublicOnly moves on once this succeeds.
     login.mutate({ email: email.trim(), password });
   }
@@ -37,7 +41,8 @@ export function LoginPage() {
 
   return (
     <AuthLayout
-      title="Admin log in"
+      title="Welcome back"
+      intro="Log in to run your company’s installs."
       onSubmit={submit}
       notice={
         failure ? (
@@ -49,29 +54,28 @@ export function LoginPage() {
       actions={
         <>
           <Button type="submit" variant="primary" block disabled={login.isPending}>
-            Log in
+            {login.isPending ? 'Logging in…' : 'Log in'}
           </Button>
+          {/* One way for both: log in can't say who is waiting to set up (QA-28). */}
           <Link
             className="t-label"
             to={email.trim() ? `/forgot?email=${encodeURIComponent(email.trim())}` : '/forgot'}
           >
-            Forgot password?
+            Forgot or never set a password?
           </Link>
-          {/* Always: log in can't say who is waiting to set up (QA-28). */}
-          <Link
-            className="t-label"
-            to={email.trim() ? `/forgot?email=${encodeURIComponent(email.trim())}` : '/forgot'}
-          >
-            First time here? Set your password
-          </Link>
-          <p className="auth-foot">Your EPC account is set up by MarkCliq.</p>
         </>
       }
     >
       <TextField
         label="Work email"
+        hideLabel
+        icon="mail"
+        placeholder="Work email"
+        name="email"
         type="email"
         autoComplete="email"
+        autoCapitalize="none"
+        spellCheck={false}
         value={email}
         error={errors.email}
         onChange={(e) => {
@@ -81,6 +85,10 @@ export function LoginPage() {
       />
       <PasswordField
         label="Password"
+        hideLabel
+        icon="lock"
+        placeholder="Password"
+        name="password"
         autoComplete="current-password"
         maxLength={128}
         value={password}

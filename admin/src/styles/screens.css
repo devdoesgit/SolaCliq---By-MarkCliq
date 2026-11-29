@@ -151,19 +151,41 @@
 .side-nav {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-16);
+}
+
+.side-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.side-group-title {
+  padding: 0 var(--space-12) var(--space-4);
+  color: var(--faint);
+  font-size: var(--text-meta-size);
+  font-weight: 500;
 }
 
 .side-link {
   display: flex;
   align-items: center;
-  gap: var(--space-12);
-  min-height: 2.625rem;
+  gap: var(--space-10);
+  min-height: 2.375rem;
   padding-inline: var(--space-12);
-  border-radius: var(--radius-14);
-  font-size: var(--text-body-size);
+  border-radius: var(--radius-11);
+  color: var(--ink);
+  font-size: var(--text-small-size);
   font-weight: 500;
   text-decoration: none;
+}
+
+.side-link > .icon {
+  color: var(--muted);
+}
+
+.side-link.active > .icon {
+  color: inherit;
 }
 
 .side-link:hover {
@@ -176,23 +198,17 @@
   font-weight: 600;
 }
 
+/* How many wait: a quiet number, not a badge on every line. */
 .side-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--space-22);
-  height: var(--space-22);
   margin-left: auto;
-  padding-inline: var(--space-6);
-  border-radius: var(--radius-pill);
-  background: var(--tan);
-  color: var(--ink);
-  font-size: var(--text-pill-size);
-  font-weight: 700;
+  color: var(--muted);
+  font-size: var(--text-meta-size);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .side-link.active .side-count {
-  background: var(--sun);
+  color: var(--sun);
 }
 
 .side-foot {
@@ -279,7 +295,7 @@
 .page-head-main {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-4);
   min-width: 0;
 }
 
@@ -343,7 +359,7 @@
   padding: var(--space-16) var(--space-20);
   border-radius: var(--radius-20);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  border: var(--hairline) solid var(--line);
 }
 
 .card-head {
@@ -380,9 +396,7 @@
 }
 
 .card-problem {
-  box-shadow:
-    var(--shadow-card),
-    inset 0 0 0 var(--space-2) var(--warning-tint);
+  box-shadow: inset 0 0 0 var(--space-2) var(--warning-tint);
 }
 
 .good {
@@ -401,8 +415,6 @@
   font-size: var(--text-eyebrow-sm-size);
   line-height: var(--text-eyebrow-sm-line-height);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   overflow-wrap: anywhere;
 }
 
@@ -528,8 +540,7 @@
 .tiles,
 .wall,
 .needed,
-.bars,
-.by-stage,
+.stages,
 .stage-list,
 .stage-names,
 .doc-files,
@@ -634,21 +645,36 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
 }
 
+/*
+  A number the screen leads with: a dark "energy" card, the app's look,
+  white figures at full contrast
+*/
 .stat {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
-  padding: var(--space-16) var(--space-18);
+  padding: var(--space-14) var(--space-20);
   border-radius: var(--radius-18);
-  background: var(--surface);
-  box-shadow: var(--shadow-card);
-  color: var(--ink);
+  background: linear-gradient(135deg, var(--energy-top), var(--energy-bottom));
+  color: var(--surface);
   text-decoration: none;
 }
 
 a.stat:hover {
-  background: var(--cream);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--energy-top), var(--energy-text) 12%),
+    var(--energy-bottom)
+  );
+}
+
+.stat .stat-label {
+  color: var(--energy-text);
+}
+
+.stat .cell-sub {
+  color: var(--energy-muted);
 }
 
 .stat-label {
@@ -697,15 +723,321 @@ a.stat:hover {
 
 /* Overview */
 
-.overview {
-  flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  gap: var(--space-16);
+/* The overview's four numbers: one row, larger figures. */
+.stats.stats-band {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-.overview > .col {
-  gap: var(--space-16);
+.stats-band .stat-value {
+  font-size: 1.75rem;
+}
+
+/*
+  What kind of work a row is, by colour: its icon's circle and its
+  chip's dot. The words say the same; colour only speeds the scan.
+*/
+.hue-tasks {
+  --hue-bg: var(--sky-avatar);
+  --hue-fg: color-mix(in srgb, var(--sky-avatar), var(--ink) 55%);
+}
+
+.hue-customers {
+  --hue-bg: var(--avatar);
+  --hue-fg: var(--tan-text);
+}
+
+.hue-leads {
+  --hue-bg: var(--butter);
+  --hue-fg: var(--warning);
+}
+
+.hue-money {
+  --hue-bg: var(--success-tint);
+  --hue-fg: var(--success);
+}
+
+.hue-problem {
+  --hue-bg: var(--danger-tint);
+  --hue-fg: var(--danger);
+}
+
+.needs-you .row-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  background: var(--hue-bg);
+  color: var(--hue-fg);
+}
+
+.needs-you .row {
+  gap: var(--space-14);
+  margin-inline: calc(var(--space-10) * -1);
+  padding: var(--space-8) var(--space-10);
+  border-radius: var(--radius-14);
+}
+
+.needs-you .row:hover {
+  background: var(--cream);
+}
+
+.needs-you .row:hover .row-title {
+  text-decoration: none;
+}
+
+.needs-you .row-title {
+  font-size: var(--text-body-size);
+}
+
+/* One line each, so every row is the same height; the item has the rest. */
+.needs-you .row-main > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.needs-you .rows > li {
+  border-top: 0;
+}
+
+.row-when {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-meta-size);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/*
+  The overview: header, the band, then three panels, sized by their
+  content to fit a desktop window. Nothing scrolls inside a panel.
+*/
+.dash {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-14);
+  min-height: 0;
+}
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: var(--space-14);
+  min-height: 0;
+}
+
+.dash-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-14);
+  min-height: 0;
+}
+
+.dash .card {
+  padding: var(--space-14) var(--space-18);
+}
+
+/* Read top to bottom (narrower windows): the five newest, the pages hold the rest. */
+.needs-you .rows > li:nth-child(n + 6) {
+  display: none;
+}
+
+/*
+  A desktop window wide enough for three panels (1240px): the overview
+  is exactly the window, full width, and never scrolls. Panels take the rest of the height and their contents
+  adapt to it: the chart scales, the stages close up, and "Needs you"
+  shows as many newest items as fit whole (about 3.3rem each). Short
+  windows read top to bottom instead.
+*/
+@media (min-width: 1240px) and (min-height: 600px) {
+  .content:has(> .dash) {
+    height: 100dvh;
+    max-width: none;
+  }
+
+  .dash,
+  .dash-grid {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .dash-grid {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .dash-grid > .card,
+  .dash-col,
+  .dash-col > .card {
+    min-height: 0;
+  }
+
+  .needs-you {
+    container: needs / size;
+  }
+
+  .needs-you .rows > li,
+  .needs-you-newest {
+    display: none;
+  }
+
+  /*
+    The chart keeps its shape, so it takes only the height its width
+    gives it; Commissions takes the rest, its parts kept together and
+    centred under its title
+  */
+  .dash-col > .card:first-child {
+    flex: 0 1 auto;
+  }
+
+  .dash-col > .card:last-child {
+    flex: 1 1 auto;
+  }
+
+  .dash-col > .card:last-child > :nth-child(2) {
+    margin-top: auto;
+  }
+
+  .dash-col > .card:last-child > :last-child {
+    margin-bottom: auto;
+  }
+
+  /* Scales with its card, never below readable. */
+  .weekly {
+    flex: 1;
+    min-height: 9rem;
+    height: 100%;
+  }
+
+  /* Spread over the whole panel. */
+  .dash-stages .stages {
+    flex: 1;
+    min-height: 0;
+    justify-content: space-evenly;
+  }
+
+  .dash-stages .stages-row {
+    padding-block: var(--space-4);
+  }
+}
+
+@container needs (min-height: 20rem) {
+  .needs-you .rows > li:nth-child(1),
+  .needs-you-newest {
+    display: block;
+  }
+}
+
+@container needs (min-height: 23.3rem) {
+  .needs-you .rows > li:nth-child(2) {
+    display: block;
+  }
+}
+
+@container needs (min-height: 26.6rem) {
+  .needs-you .rows > li:nth-child(3) {
+    display: block;
+  }
+}
+
+@container needs (min-height: 29.9rem) {
+  .needs-you .rows > li:nth-child(4) {
+    display: block;
+  }
+}
+
+@container needs (min-height: 33.2rem) {
+  .needs-you .rows > li:nth-child(5) {
+    display: block;
+  }
+}
+
+@container needs (min-height: 36.5rem) {
+  .needs-you .rows > li:nth-child(6) {
+    display: block;
+  }
+}
+
+@container needs (min-height: 39.8rem) {
+  .needs-you .rows > li:nth-child(7) {
+    display: block;
+  }
+}
+
+@container needs (min-height: 43.1rem) {
+  .needs-you .rows > li:nth-child(8) {
+    display: block;
+  }
+}
+
+@container needs (min-height: 46.4rem) {
+  .needs-you .rows > li:nth-child(9) {
+    display: block;
+  }
+}
+
+/* A row's right side: its pill over its time. */
+/* Needs you: a tile per kind, opening its page; then the newest few. */
+.kind-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+  padding: 0;
+  list-style: none;
+}
+
+.kind-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-10) var(--space-12);
+  border-radius: var(--radius-14);
+  background: color-mix(in srgb, var(--hue-bg) 45%, var(--surface));
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.kind-tile:hover {
+  background: var(--hue-bg);
+}
+
+.kind-tile-count {
+  font-size: 1.375rem;
+  line-height: 1.1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The kind's colour as a dot before its name. */
+.kind-tile-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  color: var(--muted);
+  font-size: var(--text-meta-size);
+  white-space: nowrap;
+}
+
+.kind-tile-label::before {
+  content: '';
+  flex: none;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-pill);
+  background: var(--hue-fg);
+}
+
+.needs-you-newest {
+  margin-top: var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-meta-size);
+  font-weight: 600;
+}
+
+.row-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-4);
 }
 
 .grow {
@@ -721,78 +1053,278 @@ a.stat:hover {
   text-align: center;
 }
 
-.bars {
-  display: flex;
-  align-items: flex-end;
-  min-height: 11.5rem;
-  gap: var(--space-14);
-}
-
-.bars > li {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-6);
-  min-width: 0;
-}
-
-.bars-count {
-  font-size: var(--text-caption-size);
-  font-weight: 600;
-}
-
-.bars-bar {
-  display: block;
-  width: 100%;
-}
-
-.bars-label {
-  color: var(--muted);
-  font-size: var(--text-caption-size);
-  line-height: var(--text-caption-line-height);
-  min-height: calc(var(--text-caption-line-height) * 2);
-  text-align: center;
-}
-
-.bar {
-  fill: var(--avatar);
-}
-
-.bar-now {
-  fill: var(--sun);
-}
-
 .track {
   fill: var(--cream-deep);
 }
 
-.by-stage {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
+/* Installs finished per week: a smooth line in done's green over its area. */
+.weekly {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
 }
 
-.by-stage > li {
-  display: grid;
-  grid-template-columns: 7.5rem minmax(0, 1fr) var(--space-22);
-  align-items: center;
-  gap: var(--space-10);
+.weekly-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.weekly-tick {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The axes' names: smaller and lighter than their values. */
+.weekly-caption {
+  fill: var(--faint);
+  font-size: 10.5px;
+  font-weight: 400;
+}
+
+.weekly-fill-top {
+  stop-color: var(--success-dot);
+  stop-opacity: 0.22;
+}
+
+.weekly-fill-bottom {
+  stop-color: var(--success-dot);
+  stop-opacity: 0;
+}
+
+.weekly-line {
+  fill: none;
+  stroke: var(--success-dot);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.weekly-guide {
+  stroke: var(--success-dot);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+}
+
+.weekly-hit {
+  fill: transparent;
+}
+
+.weekly-dot {
+  fill: var(--surface);
+  stroke: var(--success-dot);
+  stroke-width: 2.5;
+  cursor: pointer;
+  transition: r 150ms ease-out;
+}
+
+.weekly-dot.is-active {
+  fill: var(--success-dot);
+  stroke: var(--surface);
+}
+
+.weekly-dot:focus-visible {
+  outline: none;
+  stroke: var(--focus);
+}
+
+.weekly-tip rect {
+  fill: var(--ink);
+}
+
+.weekly-tip text {
+  fill: var(--energy-muted);
+  font-size: 11px;
+}
+
+.weekly-tip .weekly-tip-value {
+  fill: var(--surface);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Commissions: what's owed, one bar split by status, then each status's amount. */
+.comm-owed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-8);
+}
+
+.comm-owed-value {
+  font-size: 1.75rem;
+  line-height: 1.15;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.comm-owed-label {
+  color: var(--muted);
   font-size: var(--text-meta-size);
 }
-
-.by-stage-name {
-  color: var(--muted);
-  line-height: var(--text-caption-line-height);
+.comm-bar {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
 }
 
-.by-stage-track {
+.comm-review,
+.comm-dot-review {
+  fill: var(--sun);
+  background: var(--sun);
+}
+
+.comm-waiting,
+.comm-dot-waiting {
+  fill: var(--avatar);
+  background: var(--avatar);
+}
+
+.comm-payable,
+.comm-dot-payable {
+  fill: var(--warning);
+  background: var(--warning);
+}
+
+.comm-paid,
+.comm-dot-paid {
+  fill: var(--success-dot);
+  background: var(--success-dot);
+}
+
+.comm-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-12);
+  padding: 0;
+  list-style: none;
+}
+
+.comm-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'dot label'
+    '. amount';
+  align-items: center;
+  column-gap: var(--space-8);
+  margin-inline: calc(var(--space-10) * -1);
+  padding: var(--space-6) var(--space-10);
+  border-radius: var(--radius-11);
+  color: var(--ink);
+  font-size: var(--text-small-size);
+  text-decoration: none;
+}
+
+.comm-row:hover {
+  background: var(--cream);
+}
+
+.comm-row > .dot {
+  grid-area: dot;
+}
+
+.comm-label {
+  grid-area: label;
+  color: var(--muted);
+  font-size: var(--text-meta-size);
+  line-height: 1.3;
+}
+
+.comm-amount {
+  grid-area: amount;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+  Projects by stage: each row a link to that stage's projects. The
+  step's colour says how far along: pale sun early, full sun under way,
+  done's green at the last stage.
+*/
+.stages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.stages-row {
+  display: grid;
+  grid-template-columns: var(--space-24) minmax(0, 1fr) auto;
+  grid-template-areas:
+    'step name count'
+    'step track track';
+  align-items: center;
+  gap: var(--space-4) var(--space-12);
+  margin-inline: calc(var(--space-10) * -1);
+  padding: var(--space-8) var(--space-10);
+  border-radius: var(--radius-14);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.stages-row:hover {
+  background: var(--cream);
+}
+
+.stages-step {
+  grid-area: step;
+  display: grid;
+  place-items: center;
+  width: var(--space-24);
+  height: var(--space-24);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-pill-size);
+  font-weight: 700;
+}
+
+.stages-name {
+  grid-area: name;
+  font-size: var(--text-small-size);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.stages-count {
+  grid-area: count;
+  font-size: var(--text-small-size);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stages-track {
+  grid-area: track;
   width: 100%;
 }
 
-.by-stage-count {
-  font-weight: 600;
-  text-align: right;
+.stages-step.phase-early {
+  background: var(--butter-light);
+  color: var(--warning);
+  box-shadow: inset 0 0 0 var(--hairline) var(--butter);
+}
+
+.stages-step.phase-mid {
+  background: var(--sun);
+  color: var(--ink);
+}
+
+.stages-step.phase-late {
+  background: var(--success-tint);
+  color: var(--success);
+}
+
+.stages-fill.phase-early {
+  fill: color-mix(in srgb, var(--sun) 55%, var(--surface));
+}
+
+.stages-fill.phase-mid {
+  fill: var(--sun);
+}
+
+.stages-fill.phase-late {
+  fill: var(--success-dot);
 }
 
 /* Toolbar and filters */
@@ -941,7 +1473,7 @@ a.stat:hover {
   padding: var(--space-14);
   border-radius: var(--radius-16);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  border: var(--hairline) solid var(--line);
   color: var(--ink);
   text-decoration: none;
 }
@@ -1000,12 +1532,12 @@ a.stat:hover {
   border-spacing: 0;
   border-radius: var(--radius-20);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  border: var(--hairline) solid var(--line);
 }
 
 .card .table {
   padding: 0;
-  box-shadow: none;
+  border: 0;
 }
 
 .table th,
@@ -1023,15 +1555,23 @@ a.stat:hover {
 
 .table th {
   color: var(--muted);
-  font-size: var(--text-eyebrow-sm-size);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--text-meta-size);
+  font-weight: 500;
   white-space: nowrap;
 }
 
 .table .table-end {
   text-align: right;
+}
+
+/* A row's action is the plain button: yellow stays the page's one main action. */
+.table td .sc-btn-primary {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 var(--hairline) var(--dashed);
+}
+
+.table td .sc-btn-primary:hover:not(:disabled) {
+  background: var(--tan);
 }
 
 .table .t-num,
@@ -1515,7 +2055,7 @@ a.stat:hover {
   padding: var(--space-12) var(--space-14);
   border-radius: var(--radius-16);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  border: var(--hairline) solid var(--line);
   color: var(--ink);
   text-decoration: none;
 }
@@ -1670,7 +2210,7 @@ a.stat:hover {
   overflow-x: auto;
   border-radius: var(--radius-20);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
+  border: var(--hairline) solid var(--line);
 }
 
 .month {
@@ -2208,15 +2748,38 @@ a.inbox-row:hover {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   }
 
+  /* Narrower: the four number cards two by two. */
+  .stats.stats-band {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The row's time stays for screen readers; the title gets the room. */
+  .row-when {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .master {
     grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  .dash-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+
+  .dash-stages {
+    grid-column: 1 / -1;
   }
 }
 
 @container content (max-width: 46rem) {
   .split,
   .split-preview,
-  .overview,
+  .dash-grid,
   .settings,
   .stages-edit {
     grid-template-columns: minmax(0, 1fr);
@@ -2329,7 +2892,11 @@ a.inbox-row:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .stats:not(.stats-short) {
+  .stats.stats-band {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stats:not(.stats-short, .stats-band) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-10);
   }
@@ -2345,10 +2912,6 @@ a.inbox-row:hover {
 
   .stage-names {
     display: none;
-  }
-
-  .by-stage > li {
-    grid-template-columns: 5.5rem minmax(0, 1fr) var(--space-22);
   }
 }
 
@@ -2402,44 +2965,45 @@ a.inbox-row:hover {
 
 /* Leads (F20): the artboard's cards, with Call and "Give to" under each. */
 
-.leads {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/*
+  Leads: a table to work down. The status tabs carry a dot of the
+  status's colour, and New its count of leads waiting.
+*/
+.lead-dot-new {
+  background: var(--sun);
 }
 
-.lead-card {
-  gap: var(--space-8);
+.lead-dot-contacted {
+  background: color-mix(in srgb, var(--sky-avatar), var(--ink) 55%);
 }
 
-.lead-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-12);
+.lead-dot-won {
+  background: var(--success-dot);
 }
 
-.lead-who {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-4) var(--space-10);
-  min-width: 0;
+.lead-dot-lost {
+  background: var(--danger-dot);
 }
 
-.lead-band {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-10);
-  margin-top: var(--space-4);
-  padding: var(--space-10) var(--space-12);
-  border-radius: var(--radius-14);
-  background: var(--cream);
+.chip-count {
+  min-width: 1.25rem;
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-pill);
+  background: var(--sun);
+  color: var(--ink);
+  font-size: var(--text-pill-size);
+  font-weight: 700;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.chip[aria-current] .chip-count {
+  background: var(--sun);
+  color: var(--ink);
+}
+
+.leads-table .give-to .cell-sub {
+  white-space: nowrap;
 }
 
 .give-to {
@@ -2484,4 +3048,75 @@ a.inbox-row:hover {
 .list-hint {
   color: var(--muted);
   font-size: var(--text-small-size);
+}
+
+/* Short desktop windows: after every base rule, so these win. */
+
+/* A short desktop window: a tighter band, header and sidebar leave the panels room. */
+@media (min-width: 861px) and (max-height: 780px) {
+  .content:has(> .dash) {
+    padding-block: var(--space-16);
+  }
+
+  .stats-band > .stat {
+    padding-block: var(--space-10);
+  }
+
+  .stats-band .stat-value {
+    font-size: 1.5rem;
+  }
+
+  .comm-owed-value {
+    font-size: 1.5rem;
+  }
+
+  .side {
+    gap: var(--space-10);
+    padding-block: var(--space-16) var(--space-12);
+  }
+
+  .side-nav {
+    gap: var(--space-8);
+  }
+
+  .side-group-title {
+    padding-bottom: 0;
+  }
+
+  .side-link {
+    min-height: 2rem;
+  }
+}
+
+/*
+  A laptop-short window (1366 x 768 leaves about 650px): closer panels,
+  the band without its explanations, and Commissions without its total,
+  as its four parts still show
+*/
+@media (min-width: 1240px) and (min-height: 600px) and (max-height: 680px) {
+  .dash,
+  .dash-grid,
+  .dash-col {
+    gap: var(--space-10);
+  }
+
+  .dash .card {
+    padding-block: var(--space-10);
+  }
+
+  .comm-owed,
+  .stats-band .cell-sub {
+    display: none;
+  }
+
+  .weekly {
+    min-height: 8.25rem;
+  }
+}
+
+/* A very short window: the sidebar's group names go, its gaps still group the links. */
+@media (min-width: 861px) and (max-height: 640px) {
+  .side-group-title {
+    display: none;
+  }
 }

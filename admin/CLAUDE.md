@@ -26,6 +26,14 @@ Stack and API conventions: `../docs/architecture.md`.
   and the CSS variables in `src/styles/tokens.css` (generated); never
   hard-code a colour or font. Layout widths from the artboards live at
   the top of `src/styles/screens.css`.
+- Since 2026-11-29 the site wears a calmer refresh over the artboards
+  (hairline cards, dark number cards, sentence-case labels, one yellow
+  action per page, the one-screen Overview, the Leads table): where the
+  two differ, the refresh wins. It is listed in
+  `../docs/features/admin-website.md`, "The 2026-11-29 refresh".
+- Check with `npx tsc -b` (what the build runs; `tsc --noEmit -p .`
+  misses files), `npx eslint src`, `npx prettier --check src` and
+  `npx vitest run`.
 - A screen is read again each time it opens: people act in the app while
   the admin works. Don't add a `staleTime`.
 - Every decision goes through `ActionDialog`. A `DialogButton` whose

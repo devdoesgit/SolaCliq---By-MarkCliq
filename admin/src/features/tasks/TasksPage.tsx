@@ -56,7 +56,7 @@ const MOST_CHIPS = 6;
 
 /** W3: every task, on a board by where it stands. */
 export function TasksPage() {
-  const { orgId, name, to } = useOrg();
+  const { orgId, to } = useOrg();
   const [params, setParams] = useSearchParams();
   const installers = useInstallers(orgId);
   const assignee = params.get('assignee') ?? '';
@@ -83,7 +83,6 @@ export function TasksPage() {
     <>
       <PageHeader
         title="Tasks"
-        meta={name}
         actions={
           <Link className="sc-btn sc-btn-primary sc-btn-compact" to={to('tasks/new')}>
             <Icon name="plus" size={16} />

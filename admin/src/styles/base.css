@@ -164,88 +164,95 @@ a {
   gap: var(--space-24);
 }
 
-/* Outside a company: the photo, and the work beside it. */
+/* Outside a company: the brand on the sun's colour, and the form beside it. */
 
 .auth {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 30rem;
+  grid-template-columns: minmax(0, 1fr) minmax(24rem, 38rem);
   min-height: 100vh;
-  background: var(--cream);
+  background: var(--surface);
 }
 
-.auth-photo {
+.auth-panel {
   position: relative;
   overflow: hidden;
-}
-
-.auth-photo > img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* The line under the photo reads on the shade, not on the photo. */
-.auth-photo::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    transparent 45%,
-    color-mix(in srgb, var(--energy-bottom) 85%, transparent) 100%
-  );
-}
-
-.auth-claim {
-  position: absolute;
-  z-index: 1;
-  right: calc(var(--space-20) * 2);
-  bottom: calc(var(--space-20) * 2);
-  left: calc(var(--space-20) * 2);
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
-  color: var(--surface);
-  font-size: var(--text-body-lg-size);
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-10);
+  padding: calc(var(--space-28) * 3);
+  background: linear-gradient(
+    160deg,
+    var(--sun),
+    color-mix(in srgb, var(--sun) 55%, var(--sun-deep))
+  );
+  color: var(--ink);
 }
 
-.auth-claim-title {
-  font-size: 2.25rem;
-  line-height: 1.12;
-  font-weight: 700;
-  letter-spacing: -0.04em;
+/* Two faint rings rising from the corner, like the sun's. */
+.auth-panel::before,
+.auth-panel::after {
+  content: '';
+  position: absolute;
+  border: var(--hairline) solid color-mix(in srgb, var(--ink) 18%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.auth-panel::before {
+  bottom: -14rem;
+  left: -10rem;
+  width: 30rem;
+  height: 30rem;
+}
+
+.auth-panel::after {
+  bottom: -18rem;
+  left: -6rem;
+  width: 36rem;
+  height: 36rem;
+}
+
+.auth-icon {
+  margin-bottom: var(--space-14);
+  border-radius: var(--radius-22);
+  box-shadow: var(--shadow-card);
+}
+
+/*
+  The wordmark's file has room around its letters: 14.7% of its height
+  above, 14% below, 7.1% to the left. Trimmed in proportion, so the
+  letters line up with the icon and the tagline at any size.
+*/
+.auth-wordmark {
+  --h: 6rem;
+  width: auto;
+  height: var(--h);
+  margin: calc(var(--h) * -0.147) 0 calc(var(--h) * -0.14) calc(var(--h) * -0.071);
+}
+
+.auth-tagline {
+  font-size: var(--text-body-lg-size);
+  font-weight: 500;
 }
 
 .auth-main {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  gap: var(--space-24);
+  min-width: 0;
+  padding: calc(var(--space-20) * 2) var(--space-24);
+}
+
+.auth-work {
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: var(--space-18);
-  min-width: 0;
-  padding: calc(var(--space-20) * 2) calc(var(--space-28) * 2);
-}
-
-.auth-brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space-10);
-  margin-bottom: var(--space-12);
-  font-size: var(--text-section-size);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.auth-brand img {
-  width: var(--nav-button);
-  height: var(--nav-button);
-  border-radius: var(--radius-11);
-  box-shadow: 0 0 0 var(--hairline) var(--line);
-}
-
-.auth-brand-for {
-  color: var(--muted);
-  font-weight: 500;
+  width: 100%;
+  max-width: 22rem;
 }
 
 .auth-title {
@@ -262,7 +269,6 @@ a {
 
 .auth-foot {
   font-size: var(--text-caption-size);
-  text-align: center;
 }
 
 .auth-form,
@@ -311,6 +317,26 @@ a {
   cursor: pointer;
 }
 
+.password-inside .password-show {
+  top: 0;
+  right: var(--space-14);
+  height: var(--thumb);
+}
+
+@media (pointer: coarse) {
+  .password-inside .password-show {
+    height: var(--tap-min);
+  }
+}
+
+.password-inside .sc-input {
+  padding-right: calc(var(--space-14) + 6rem);
+}
+
+.password-show:hover {
+  text-decoration: underline;
+}
+
 .auth-actions a {
   color: var(--tan-text);
   font-weight: 600;
@@ -323,7 +349,6 @@ a {
 
 .auth-legal {
   display: flex;
-  justify-content: center;
   gap: var(--space-16);
   color: var(--muted);
   font-size: var(--text-caption-size);
@@ -337,32 +362,32 @@ a {
   align-items: flex-start;
 }
 
-/* A phone gets the photo as a band, with the line still on it. */
+/* A phone gets the brand as a band above the form. */
 @media (max-width: 860px) {
   .auth {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 12rem auto;
+    grid-template-rows: auto 1fr;
   }
 
-  .auth-claim {
-    right: var(--space-20);
-    bottom: var(--space-16);
-    left: var(--space-20);
-    font-size: var(--text-meta-size);
+  .auth-panel {
+    padding: calc(var(--space-20) * 2) var(--space-20);
   }
 
-  .auth-claim-title {
-    font-size: var(--text-sheet-title-size);
+  .auth-icon {
+    width: 3.5rem;
+    height: 3.5rem;
   }
 
-  /* The band is short, so the line sits on the photo's busy middle. */
-  .auth-photo::after {
-    background: color-mix(in srgb, var(--energy-bottom) 62%, transparent);
+  .auth-wordmark {
+    --h: 4.5rem;
   }
 
   .auth-main {
-    justify-content: flex-start;
     padding: var(--space-28) var(--space-20);
+  }
+
+  .auth-work {
+    justify-content: flex-start;
   }
 }
 
