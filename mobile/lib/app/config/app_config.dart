@@ -3,6 +3,9 @@ enum AppFlavor {
   /// Local work against the Prism mock or a local backend.
   development,
 
+  /// Client demonstration: all API responses are generated on-device.
+  demo,
+
   /// Pre-release testing.
   staging,
 
@@ -33,6 +36,9 @@ class AppConfig {
     ),
   );
 
+  factory demo() =>
+      const AppConfig(flavor: AppFlavor.demo, apiBaseUrl: 'demo://local-only');
+
   factory production() => const AppConfig(
     flavor: AppFlavor.production,
     apiBaseUrl: 'https://solacliq.markcliq.com/api/v1',
@@ -48,4 +54,7 @@ class AppConfig {
 
   /// Development-only tools, such as the component gallery.
   bool get showDevTools => flavor == AppFlavor.development;
+
+  /// Client-side controls for switching illustrative demo scenarios.
+  bool get showDemoControls => flavor == AppFlavor.demo;
 }

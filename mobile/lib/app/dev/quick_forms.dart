@@ -1,13 +1,13 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Development only: lets forms be sent with nothing typed, to walk the
-/// screens against the mock. On submit, every empty field takes an
+/// Development and client demo only: lets forms be sent with nothing typed,
+/// to walk screens against the mock. On submit, every empty field takes an
 /// illustrative sample value and every unanswered choice a default, so the
-/// mock still gets a valid request. Never on in production.
+/// mock still gets a valid request. Never enabled in staging or production.
 ///
-/// On by default in the development flavor; switch it in the workspace
-/// sheet under Development, or start with
+/// On by default in the development and demo flavors; switch it in the
+/// workspace sheet under Development or Demo, or start with
 /// `--dart-define=QUICK_FORMS=false`.
 class QuickForms {
   new({required bool available})
@@ -24,7 +24,7 @@ class QuickForms {
   /// Whether forms fill their blanks on submit.
   final ValueNotifier<bool> enabled;
 
-  /// Whether the switch exists at all (development flavor only).
+  /// Whether the switch exists at all (development or demo flavor only).
   bool get available => _available;
 
   /// Upload id used for documents that were never picked.

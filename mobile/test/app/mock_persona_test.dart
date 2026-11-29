@@ -9,6 +9,21 @@ void main() {
   setUp(() => mock = MockPersonaInterceptor(MockPersona.worker));
   tearDown(() => mock.dispose());
 
+  test('demo defaults to agent without changing development default', () {
+    expect(
+      MockPersona.initialFor(demo: true, configured: null),
+      MockPersona.agent,
+    );
+    expect(MockPersona.initialFor(demo: false, configured: null), isNull);
+  });
+
+  test('configured persona overrides the demo default', () {
+    expect(
+      MockPersona.initialFor(demo: true, configured: MockPersona.sales),
+      MockPersona.sales,
+    );
+  });
+
   String? prefer(String path, [Map<String, Object?> extra = const {}]) {
     final options = RequestOptions(path: path, extra: extra);
     mock.onRequest(options, RequestInterceptorHandler());

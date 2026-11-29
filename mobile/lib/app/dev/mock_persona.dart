@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:solacliq/home/data/home_repository.dart';
 
 /// The kinds of person the Prism mock can return from `/me` and log in,
-/// named after the examples in `api/openapi.yaml`. Development flavor only.
+/// named after the examples in `api/openapi.yaml`. Development and demo only.
 enum MockPersona {
   personal('personal'),
   customer('customer'),
@@ -27,11 +27,18 @@ enum MockPersona {
     }
     return null;
   }
+
+  /// Uses the configured persona when present; otherwise the client demo
+  /// starts as an agent while development retains its existing default.
+  static MockPersona? initialFor({
+    required bool demo,
+    required MockPersona? configured,
+  }) => configured ?? (demo ? MockPersona.agent : null);
 }
 
 /// Picks the Prism mock's named examples with its `Prefer: example=`
-/// header, so one mock can play every person and moment in the designs. A
-/// real backend ignores the header. Development flavor only.
+/// header, so one mock can play every person and moment in the designs. The
+/// demo adapter reads the same selection locally; development uses Prism.
 class MockPersonaInterceptor extends Interceptor {
   new([MockPersona? initial]) : persona = ValueNotifier(initial);
 

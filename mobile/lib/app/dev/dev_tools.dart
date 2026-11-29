@@ -10,11 +10,13 @@ import 'package:solacliq/app/routes.dart';
 import 'package:solacliq/auth/auth.dart';
 import 'package:solacliq/l10n/l10n.dart';
 
-/// Development flavor only: which mock person to play, the mock switches,
-/// and the component gallery. Shown in the workspace
+/// Development tooling and client demo scenario controls. The gallery is
+/// development-only; scenario switches also appear in the demo workspace
 /// sheet, dashed like the prototype controls in the designs.
 class DevToolsSection extends StatelessWidget {
-  const new({super.key});
+  const new({this.demoMode = false, super.key});
+
+  final bool demoMode;
 
   Future<void> _pickPersona(BuildContext context) async {
     final mock = context.read<MockPersonaInterceptor>();
@@ -25,7 +27,8 @@ class DevToolsSection extends StatelessWidget {
       doneLabel: context.l10n.done2,
       builder: (sheet) => SolaGroup(
         children: [
-          for (final persona in [null, ...MockPersona.values])
+          for (final persona
+              in demoMode ? MockPersona.values : [null, ...MockPersona.values])
             SolaListRow(
               key: Key('dev_persona_${persona?.example ?? 'default'}'),
               title: persona?.example ?? sheet.l10n.devPersonaDefault,
@@ -55,7 +58,9 @@ class DevToolsSection extends StatelessWidget {
       spacing: SolaSpace.space8,
       children: [
         const SizedBox(height: SolaSpace.space8),
-        SolaSectionLabel(l10n.devTitle),
+        SolaSectionLabel(
+          demoMode ? 'Demo controls · illustrative data' : l10n.devTitle,
+        ),
         ListenableBuilder(
           listenable: Listenable.merge([
             mock.persona,
@@ -67,21 +72,21 @@ class DevToolsSection extends StatelessWidget {
             spacing: SolaSpace.space8,
             children: [
               _DevButton(
-                key: const Key('dev_persona'),
+                key: Key(demoMode ? 'demo_persona' : 'dev_persona'),
                 label: l10n.devPersona(
                   mock.persona.value?.example ?? l10n.devPersonaDefault,
                 ),
                 onTap: () => unawaited(_pickPersona(context)),
               ),
               _DevButton(
-                key: const Key('dev_handed_over'),
+                key: Key(demoMode ? 'demo_handed_over' : 'dev_handed_over'),
                 label: l10n.devLiveEnergy(
                   mock.handedOver.value ? l10n.on : l10n.off,
                 ),
                 onTap: () => mock.handedOver.value = !mock.handedOver.value,
               ),
               _DevButton(
-                key: const Key('dev_quick_forms'),
+                key: Key(demoMode ? 'demo_quick_forms' : 'dev_quick_forms'),
                 label: l10n.devQuickForms(
                   quick.enabled.value ? l10n.on : l10n.off,
                 ),
@@ -90,11 +95,12 @@ class DevToolsSection extends StatelessWidget {
             ],
           ),
         ),
-        _DevButton(
-          key: const Key('dev_gallery'),
-          label: l10n.openGallery,
-          onTap: () => unawaited(context.push(AppRoutes.gallery)),
-        ),
+        if (!demoMode)
+          _DevButton(
+            key: const Key('dev_gallery'),
+            label: l10n.openGallery,
+            onTap: () => unawaited(context.push(AppRoutes.gallery)),
+          ),
       ],
     );
   }

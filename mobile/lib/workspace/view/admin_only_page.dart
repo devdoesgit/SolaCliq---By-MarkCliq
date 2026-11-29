@@ -71,7 +71,10 @@ class _AdminOnlyPageState extends State<AdminOnlyPage> {
               ],
             ),
           ),
-          if (config.showDevTools) ...[
+          if (config.showDemoControls) ...[
+            const SizedBox(height: SolaSpace.space14),
+            const DevToolsSection(demoMode: true),
+          ] else if (config.showDevTools) ...[
             const SizedBox(height: SolaSpace.space14),
             const DevToolsSection(),
           ],

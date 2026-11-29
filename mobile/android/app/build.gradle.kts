@@ -5,8 +5,16 @@ plugins {
     id("com.android.application")
     id("kotlin-android")
     id("dev.flutter.flutter-gradle-plugin")
-    id("com.google.gms.google-services")
-    id("com.google.firebase.crashlytics")
+}
+
+// The client demo must not consume the production Firebase configuration.
+// Its entry point uses no Firebase services and its transport is local-only.
+val buildingDemo = gradle.startParameter.taskNames.any {
+    it.contains("demo", ignoreCase = true)
+}
+if (!buildingDemo) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
 }
 
 val keystoreProperties = Properties()
@@ -73,6 +81,11 @@ android {
             dimension = "default"
             applicationIdSuffix = ".dev"
             manifestPlaceholders["appName"] = "[DEV] SolaCliq"
+        }
+        create("demo") {
+            dimension = "default"
+            applicationIdSuffix = ".demo"
+            manifestPlaceholders["appName"] = "[DEMO] SolaCliq"
         }
     }
 

@@ -17,7 +17,7 @@ import 'package:solacliq/workspace/view/company_logo.dart';
 Future<void> showWorkspaceSheet(BuildContext context) async {
   final cubit = context.read<WorkspaceCubit>();
   final auth = context.read<AuthRepository>();
-  final showDevTools = context.read<AppConfig>().showDevTools;
+  final config = context.read<AppConfig>();
   final state = cubit.state;
   if (state is! WorkspaceReady) return;
   final l10n = context.l10n;
@@ -58,7 +58,10 @@ Future<void> showWorkspaceSheet(BuildContext context) async {
             unawaited(auth.logOut());
           },
         ),
-        if (showDevTools) const DevToolsSection(),
+        if (config.showDemoControls)
+          const DevToolsSection(demoMode: true)
+        else if (config.showDevTools)
+          const DevToolsSection(),
       ],
     ),
   );

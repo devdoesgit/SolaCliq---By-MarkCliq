@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:api_client/api_client.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sola_ui/sola_ui.dart';
 import 'package:solacliq/access/data/company_registration_repository.dart';
 import 'package:solacliq/app/config/app_config.dart';
+import 'package:solacliq/app/dev/demo_local_api.dart';
 import 'package:solacliq/app/dev/mock_persona.dart';
 import 'package:solacliq/app/dev/quick_forms.dart';
 import 'package:solacliq/app/router.dart';
@@ -67,9 +69,7 @@ class _AppState extends State<App> {
   late final Dio _dio;
 
   /// Sends upload bytes to storage: no base URL, no auth header.
-  final Dio _transfer = Dio(
-    BaseOptions(connectTimeout: const Duration(seconds: 10)),
-  );
+  late final Dio _transfer;
   late final ApiClient _api;
   late final AuthRepository _auth;
   late final HealthRepository _health;
@@ -81,12 +81,18 @@ class _AppState extends State<App> {
   late final PushController _push;
   final _pendingSignup = PendingSignup();
   late final QuickForms _quickForms = QuickForms(
-    available: widget.config.showDevTools,
+    available: widget.config.showDevTools || widget.config.showDemoControls,
   );
 
   @override
   void initState() {
     super.initState();
+    _persona = MockPersonaInterceptor(
+      MockPersona.initialFor(
+        demo: widget.config.showDemoControls,
+        configured: MockPersona.fromDefine(),
+      ),
+    );
     _dio =
         widget.dio ??
         Dio(
@@ -96,6 +102,11 @@ class _AppState extends State<App> {
             receiveTimeout: const Duration(seconds: 20),
           ),
         );
+    _transfer = Dio(BaseOptions(connectTimeout: const Duration(seconds: 10)));
+    if (widget.config.showDemoControls) {
+      _dio.httpClientAdapter = DemoLocalApiAdapter(persona: _persona);
+      _transfer.httpClientAdapter = DemoTransferAdapter();
+    }
     _api = ApiClient(dio: _dio, interceptors: []);
     _auth = AuthRepository(
       authApi: _api.getAuthApi(),
@@ -103,8 +114,9 @@ class _AppState extends State<App> {
       store: widget.tokenStore ?? SecureTokenStore(),
     );
     _dio.interceptors.add(AuthInterceptor(repository: _auth, dio: _dio));
-    _persona = MockPersonaInterceptor(MockPersona.fromDefine());
-    if (widget.config.showDevTools) _dio.interceptors.add(_persona);
+    if (widget.config.showDevTools || widget.config.showDemoControls) {
+      _dio.interceptors.add(_persona);
+    }
     _health = HealthRepository(_api.getSystemApi());
     _workspace = WorkspaceCubit(
       auth: _auth,
@@ -194,6 +206,50 @@ class _AppState extends State<App> {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           routerConfig: _router.router,
+          builder: (context, child) {
+            final app = child ?? const SizedBox.shrink();
+            if (!widget.config.showDemoControls) return app;
+            return ColoredBox(
+              color: SolaColors.cream,
+              child: Column(
+                children: [
+                  AnnotatedRegion<SystemUiOverlayStyle>(
+                    value: SystemUiOverlayStyle.dark,
+                    child: ColoredBox(
+                      color: SolaColors.tan,
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            top: MediaQuery.paddingOf(context).top,
+                          ),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(
+                              vertical: SolaSpace.space4,
+                            ),
+                            child: Center(
+                              child: SolaText(
+                                'DEMO · Illustrative data',
+                                style: SolaTextStyle.eyebrow,
+                                color: SolaColors.tanText,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: MediaQuery.removePadding(
+                      context: context,
+                      removeTop: true,
+                      child: app,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
