@@ -41,6 +41,8 @@ Status: `planned` → `spec` (spec written, under review) → `building` →
 | F20 | Landing-page leads | built 2026-11-23: lead key and intake, website Leads, agents' leads in the app (`features/F20-leads.md`) |
 | F21 | Editing a team member | built 2026-11-23: role and pay type, resend invite; people keep editing their own details (`features/F21-team-edit.md`) |
 | F22 | MarkCliq's company review (website) | built 2026-11-25: Companies list by status, a company's page, approve, reject with a reason, suspend, restore (`features/F22-platform-companies.md`) |
+| F23 | Client demo APK | built 2026-11-27: separate demo identity, offline local fixtures and illustrative personas/scenarios (`features/F23-client-demo.md`) |
+| F24 | Geotagged proof photos | built 2026-11-29, checked on the emulator: a text stamp like GPS Map Camera's (address from the phone's geocoder, lat and long, time, company) and EXIF GPS on proof photos, made on the phone (`features/F24-geotag-stamp.md`) |
 
 ## Which part each feature touches
 
@@ -67,6 +69,7 @@ Status: `planned` → `spec` (spec written, under review) → `building` →
 | F19 | `org_stages`, `/stages`, names everywhere | The company's stage names | Stage templates in Settings; New task fills from them |
 | F20 | `leads`, lead key, `POST /leads` | "Leads for you" on Customers, lead page | Leads, lead page, key in Settings |
 | F21 | `PATCH` member, resend invite | New role's home on next load | Role and pay on the member page, Resend invite |
+| F24 | — | Stamp and EXIF on proof photos (address from the phone) | — (photos show the stamp) |
 
 ## Scope per feature
 
@@ -135,6 +138,14 @@ shows "no check-out". The org admin only monitors: today (who's in,
 since when, who hasn't started) and a month grid with a CSV export, on
 the website. The admin doesn't mark or correct anyone. Out of scope:
 location, selfies, leave, holidays, payroll.
+
+**F23 Client demo APK.** A separate `[DEMO] SolaCliq` Android app identity
+for client walkthroughs. Every API-shaped response is served locally from
+OpenAPI examples; requests, uploads and submissions never reach a backend or
+storage service. Persona and workspace switching, quick forms and local
+scenario controls exercise built mobile flows with clearly illustrative
+data. Writes only simulate success in memory and reset on process restart.
+No API endpoints are added.
 
 ## Per-feature spec
 

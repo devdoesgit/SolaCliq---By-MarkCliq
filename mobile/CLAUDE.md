@@ -131,18 +131,27 @@ Every home is a workspace, one `(company, role)` pair (see
 a feature's tab there when its feature is built, never as an empty
 placeholder. Org admins get only a "use the website" screen.
 
-In development, pick the mock person (personal, customer, worker, agent,
-sales, multi_org, org_admin) in the workspace sheet (Profile tab → Workspaces) under
-Development, or run with `--dart-define=MOCK_PERSONA=<name>`. The same
-section simulates a customer whose system is handed over (live energy
-home).
+In development and the client demo, pick the mock person (personal, customer,
+worker, agent, sales, multi_org, org_admin) in the workspace sheet (Profile
+tab → Workspaces) under Development or Demo, or run with
+`--dart-define=MOCK_PERSONA=<name>`. The switch also simulates a customer
+whose system is handed over (live energy home).
 
-**Quick forms** (development only, on by default): submitting a form with
-nothing typed fills every blank with an illustrative sample and every
-choice with a default, so you can walk all the screens against the mock.
-Switch it in the same Development section, or start with
-`--dart-define=QUICK_FORMS=false` to test validation. Production never
-has it (`lib/app/dev/quick_forms.dart`).
+**Quick forms** (development and client demo only, on by default):
+submitting a form with nothing typed fills every blank with an illustrative
+sample and every choice with a default, so you can walk screens against the
+mock.
+Switch it in the Development or Demo section, or start with
+`--dart-define=QUICK_FORMS=false` to test validation. Staging and production
+never have it (`lib/app/dev/quick_forms.dart`).
+
+**Client demo APK** (`flutter build apk --release --flavor demo
+-t lib/main_demo.dart` for vendors, `--debug` for walkthroughs): installs separately as `[DEMO] SolaCliq`. It serves
+API responses and upload successes from local fixtures only, has no internet
+permission or Firebase configuration, labels content illustrative and drops
+simulated writes at restart. Release builds, signed with the upload key,
+may be handed to vendors directly (F23); never Shorebird-patch it or put it
+on the Play Store.
 
 | Role | Screens | Feature |
 |---|---|---|

@@ -1026,3 +1026,51 @@ Change a decision by adding a new line, not by editing an old one.
   9. Stacked `//` and `///` comments became `/* */` blocks.
   Tests added for each. The review is also why releases now carry a note
   to copy a changed deploy-kit file by hand first (README).
+- **Client demo APK is offline and separately identified (owner, 2026-11-27,
+  F23).** Use its own Android application ID and launcher label so it can sit
+  beside production. All API-shaped responses and successful writes are
+  local; fixtures come from the existing OpenAPI examples, writes reset at
+  process restart, and unknown routes fail closed. No OpenAPI endpoints or
+  production/staging credentials are used.
+- **Proof photos are geotagged on the image (owner, 2026-11-29, F24).** A
+  visible stamp laid out like GPS Map Camera's (address, lat and long,
+  time, company badge) and EXIF GPS,
+  both made on the phone before upload, so the photo stands on its own
+  for the subsidy portal and inspectors. The stamp is the only copy kept;
+  the server is unchanged.
+- **The stamp has no map, and its address comes from the phone's own
+  geocoder (owner, 2026-11-29, F24).** Google's and Ola's terms restrict
+  keeping their map images and results (no caching; no derivative works
+  or passing content on), and a stamped photo is kept and sent to the
+  subsidy portal. Without the map, the stamp is our photo with an
+  address line. Android's built-in geocoder gives Google's address data
+  with no key, account or bill. Google Maps Platform (built first, the
+  same day) was taken out.
+- **The demo APK goes to vendors to try themselves (owner, 2026-11-29,
+  F23).** A release build of the demo flavor, signed with the upload
+  key, handed out directly. It still holds only illustrative data and
+  makes no network calls, so nothing a vendor does reaches a server.
+- **The log in pages follow the owner's reference, not the artboard's
+  photo (owner, 2026-11-29).** Left: the sun's colour with the logo
+  (the app icon, which brings its own tile, and the one-colour black
+  wordmark, since the logo's sun would vanish on the sun's colour and
+  may not be recoloured), one line, "Every solar install, in one
+  place.", and two faint rings. Right: "Welcome back", fields with an icon and placeholder
+  (labels kept for screen readers), the pill button, and one link for
+  a forgotten or never-set password (the two old links went to the same
+  page). A drawn sun's path was tried first and turned down. The stock
+  photo (a foreign house, garbled text on the shirt) is gone. Colours
+  and fonts are unchanged tokens; forgot and reset share the frame.
+  Checked with the `web-design-guidelines` skill (field names,
+  spellcheck, first-error focus, progress text).
+- **The admin website gets a calmer refresh over the artboards (owner,
+  2026-11-29).** "It looks a little cluttered", then: more colour within
+  the theme, one Overview screen with no scrolling (including none
+  inside panels: "thats such bad ui/ux sense"), the same treatment on
+  every page, and more weight on Leads, with no change to what the site
+  does. The artboards stay the base; where they differ, the refresh
+  wins, listed in `docs/features/admin-website.md` ("The 2026-11-29
+  refresh"). The Overview fits a desktop window from 1240 x 600 up by
+  letting each panel show what fits (the newest items, the chart's
+  size) rather than by scrolling.
+

@@ -47,6 +47,13 @@ Privacy Policy, and log the decision in `decisions.md`.
   gallery), with the GPS position, its accuracy, the time, and whether the
   phone reported a faked location. These are stored as the phone gives
   them; SolaCliq doesn't check or flag them.
+- **Built 2026-11-29 (F24): proof photos are geotagged.** Each proof
+  photo carries, drawn on it, the site's address, the coordinates, the
+  time and the company's name, and GPS and time in its EXIF. Anyone the
+  photo is passed to can see where and when it was taken; that is its
+  purpose (subsidy portal, inspections). To find the address, the phone
+  asks its own geocoder (Google Play services) with the position, once
+  per site; nothing else about the person or customer is sent.
 - **Built 2026-11-22: a customer's site location.** When registering a
   customer, the sales agent can tap to save the phone's position (lat
   and long only). It is optional, read only on that tap, not checked,

@@ -212,7 +212,12 @@ One OpenAPI spec is the contract between backend and frontends.
   capture. The server stores them as sent and judges nothing (owner, 2026-11-22).
 - **Crash reporting:** Firebase Crashlytics in release builds
   (`mobile/lib/crash/`): error type and stack only.
-- **Photos** are compressed on the device before upload.
+- **Photos:** documents and receipts are scaled down on the device
+  (2000 px, quality 80); proof photos are taken at 720p and stamped
+  (F24): drawn on with the address, coordinates and time, and
+  re-encoded as JPEG (quality 85) with GPS in the EXIF. The address
+  comes from the phone's own geocoder (Google Play services), once per
+  site; no maps API or key.
 - **Server-side rules:** pricing, approvals and stage rules live in the
   backend, so most fixes need no app update.
 
@@ -232,6 +237,13 @@ generated client, and `packages/sola_ui` for every visual. Features live in
 
 ## Distribution and updates
 
+- **Client demo (F23):** build with the `demo` Android flavor and
+  `lib/main_demo.dart`. It installs as `[DEMO] SolaCliq` under
+  `com.markcliq.solacliq.demo`; a local-only Dio adapter provides all API
+  responses and upload successes. The demo build excludes Firebase Gradle
+  configuration. Release builds, signed with the upload key, are handed to
+  vendors directly to try (2026-11-29); it is never Shorebird-patched or put
+  on the Play Store, and holds only illustrative data.
 - **Pilot on a self-hosted APK; Play Store in about 3 months.** APK on the
   public R2 bucket, linked from `solacliq.markcliq.com/app` with a QR code.
   Before the Play Store: privacy policy, data-safety form, account deletion

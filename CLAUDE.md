@@ -86,6 +86,8 @@ Keep these current. They are the record of what SolaCliq is and why.
   screens (page "v2 · 5 Admin web", copied to `design/ios-v2/5-admin/`),
   not just the tokens, since 2026-11-23: open the artboard before
   building or changing a screen, and compare a screenshot with it after.
+  Since 2026-11-29 a calmer refresh sits over the artboards and wins
+  where they differ (`docs/features/admin-website.md`).
 - Mobile: every interactive widget gets a `Key` and a Semantics label, so
   Claude can find and tap it through mobile-mcp and it is accessible to users.
 - Money is integer paise everywhere. Never floats.

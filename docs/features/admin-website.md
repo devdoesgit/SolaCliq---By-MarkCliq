@@ -237,3 +237,47 @@ Settings artboard, with a name field the artboard lacks).
 Also built (2026-11-23): **changing a member's role or pay** (F21), as
 the member artboards: role and pay cards in place, "Save changes" with
 a confirm.
+
+## The 2026-11-29 refresh
+
+The owner found the site cluttered and asked for a calmer, more readable
+version in the same colours, page by page, with no change to what it
+does. Made with the `impeccable` skill (its design hook on,
+`.impeccable/config.json`), then checked by screenshot at many window
+sizes. Where it differs from the artboards, this section wins.
+
+- **Log in** (and forgot, reset): the sun's colour on the left with the
+  logo (app icon and one-colour wordmark) and "Every solar install, in
+  one place."; "Welcome back" and the form on the right. One link for a
+  forgotten or never-set password (the two old links went to the same
+  page). The stock photo is gone.
+- **Sidebar**: links grouped under Work, Money and People; Overview and
+  Settings alone. Counts are quiet numbers, not badges.
+- **Page header**: the quiet line sits under the title, and is left out
+  where it only repeated the company's name (Customers, Tasks,
+  Settings, Team).
+- **Overview** ("Welcome, {first name}"): one screen on a desktop
+  window at least 1240 x 600, nothing scrolls, nothing scrolls inside a
+  panel. Four dark number cards (installs running, handed over in the
+  last 4 weeks, collected this month, to collect); "Needs you" as a tile
+  per kind of waiting work (opening that list's page) and the newest
+  items, as many as fit whole; installs finished per week as a line
+  chart; Commissions (owed to agents, a bar by status, each amount
+  opening its list); Projects by stage, each row opening that stage.
+  Narrower or shorter windows read top to bottom. Kinds have a colour:
+  tasks sky, customers tan, leads butter, money green, a problem red.
+- **Every page**: cards and tables have a hairline, not a shadow;
+  number tiles are the dark "energy" cards; table headers and small
+  labels are sentence case; a row's own button is the plain one, so
+  yellow is the page's one main action.
+- **Leads**: a table to work down (lead and phone, status, source and
+  city, agent with "Give to", received, Call), with status tabs that
+  carry a colour dot and, on New, the count of new leads waiting.
+  Counts for the other statuses need the API to return totals; not
+  built.
+
+Unchanged: every route, query, action, dialog, filter in the address,
+and the API. The tests pass as they were, except where they read a
+heading or a link whose words changed (the log in heading, the
+overview's greeting, the sidebar's counts now also named by the
+overview's tiles).
