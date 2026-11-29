@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:sola_ui/sola_ui.dart';
+import 'package:solacliq/app/routes.dart';
 import 'package:solacliq/auth/auth.dart';
 import 'package:solacliq/customers/data/customer_repository.dart';
 import 'package:solacliq/home/data/home_repository.dart';
@@ -246,6 +249,9 @@ void main() {
         memberships: [agent],
       );
       await tester.tap(find.byKey(const ValueKey('tab_add_customer')));
+      await tester.pumpAndSettle();
+      // As in the app: the form gives way to the sent page, then back.
+      unawaited(router.pushReplacement(AppRoutes.addCustomerSent));
       await tester.pumpAndSettle();
       router.pop();
       await tester.pumpAndSettle();

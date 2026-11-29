@@ -82,7 +82,10 @@ class AddCustomerSentPage extends StatelessWidget {
             key: const Key('add_customer_home'),
             label: l10n.backToHome,
             variant: SolaButtonVariant.link,
-            onPressed: () => context.go(AppRoutes.home),
+            // Back the way it came, so the screen below sees it return and
+            // reloads (go would drop that screen's wait for it).
+            onPressed: () =>
+                context.canPop() ? context.pop() : context.go(AppRoutes.home),
           ),
         ],
       ),

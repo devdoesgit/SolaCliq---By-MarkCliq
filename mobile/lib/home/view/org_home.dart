@@ -87,6 +87,11 @@ class OrgHomeView extends StatefulWidget {
 class OrgHomeViewState extends State<OrgHomeView> {
   MockPersonaInterceptor? _mock;
   StreamSubscription<PushMessage>? _pushes;
+  GoRouter? _router;
+  ModalRoute<Object?>? _route;
+
+  /// Whether this home's screen was the one on top at the last change.
+  bool _onTop = true;
 
   @override
   void initState() {
@@ -104,18 +109,45 @@ class OrgHomeViewState extends State<OrgHomeView> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+    final router = GoRouter.maybeOf(context);
+    if (router != _router) {
+      _router?.routerDelegate.removeListener(_routeChanged);
+      _router = router?..routerDelegate.addListener(_routeChanged);
+    }
+  }
+
+  @override
   void dispose() {
     _mock?.handedOver.removeListener(_load);
+    _router?.routerDelegate.removeListener(_routeChanged);
     unawaited(_pushes?.cancel());
     super.dispose();
   }
 
   Future<void> _load() => context.read<OrgHomeCubit>().load();
 
-  /// Fresh numbers when the home is shown again: a tab opened, or back
-  /// from adding a customer.
+  /// Fresh numbers when the home is shown again in its tabs.
   void reload() {
     if (_active) unawaited(_load());
+  }
+
+  /*
+    Back on top after another screen (a customer added, an expense sent,
+    a task opened): fresh numbers, however the person came back. Waiting
+    on a push isn't enough: a form that gives way to its "sent" page
+    never completes it
+  */
+  void _routeChanged() {
+    // After the frame, once the navigator has its new top screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final onTop = _route?.isCurrent ?? true;
+      if (onTop && !_onTop) reload();
+      _onTop = onTop;
+    });
   }
 
   bool get _active => widget.workspace.orgStatus == OrgStatus.active;
@@ -148,11 +180,8 @@ class OrgHomeViewState extends State<OrgHomeView> {
       if (row.action case final action?) _open(action);
       return;
     }
-    unawaited(
-      context.push(path).then((_) {
-        if (mounted) unawaited(_load());
-      }),
-    );
+    // Back from it, the home reloads by itself (_routeChanged).
+    unawaited(context.push(path));
   }
 
   @override

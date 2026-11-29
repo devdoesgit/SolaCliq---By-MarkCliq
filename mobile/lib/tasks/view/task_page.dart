@@ -740,7 +740,10 @@ class _Approved extends StatelessWidget {
           SolaButton(
             key: const Key('approved_back_to_tasks'),
             label: l10n.backToTasks,
-            onPressed: () => context.go(AppRoutes.home),
+            // Back the way it came, so the screen below sees it return and
+            // reloads (go would drop that screen's wait for it).
+            onPressed: () =>
+                context.canPop() ? context.pop() : context.go(AppRoutes.home),
           ),
           SolaButton(
             key: const Key('approved_history'),

@@ -138,10 +138,7 @@ class _SalesShellState extends State<SalesShell> {
 
   Future<void> _add() async {
     await context.push(AppRoutes.addCustomer);
-    if (!mounted) return;
-    // The home's counts and recent customers include the new one.
-    _home.currentState?.reload();
-    _customers.currentState?.reload();
+    if (mounted) _customers.currentState?.reload();
   }
 
   @override
