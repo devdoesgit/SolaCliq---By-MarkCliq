@@ -460,6 +460,7 @@ class LeadsApi {
   /// * [orgId] - The org the request is for; the caller needs a membership in it. Every `/orgs/{org_id}/...` request answers 403 with `org.not_member` (no membership, or it was removed), `org.role_not_allowed` (the endpoint is for another role), `org.pending` (MarkCliq hasn't approved the company yet), `org.suspended` or `org.rejected`. A company that isn't active gives its members none of its data, only its name and status in `/me`, so the app shows a message.
   /// * [status]
   /// * [agentId] - Only the leads with this agent.
+  /// * [assigned] - Filter by whether the lead has an assigned agent.
   /// * [q]
   /// * [cursor] - The previous page's `next_cursor`.
   /// * [limit]
@@ -476,6 +477,7 @@ class LeadsApi {
     required String orgId,
     LeadStatus? status,
     String? agentId,
+    bool? assigned,
     String? q,
     String? cursor,
     int? limit = 25,
@@ -513,6 +515,7 @@ class LeadsApi {
     final _queryParameters = <String, dynamic>{
       if (status != null) r'status': status,
       if (agentId != null) r'agent_id': agentId,
+      if (assigned != null) r'assigned': assigned,
       if (q != null) r'q': q,
       if (cursor != null) r'cursor': cursor,
       if (limit != null) r'limit': limit,

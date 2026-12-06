@@ -1,7 +1,7 @@
 /*
     Files in Cloudflare R2 (phase 7)
     --------------------------------------------------------------------
-    - files never pass through the API: it signs a URL, and the app or
+    - for uploads and interactive reads the API signs a URL, and the app or
       website sends the file straight to R2 (PUT) or reads it (GET)
     - a signed URL works for 15 minutes, for that one file and method.
       The PUT URL also signs the type and size the client declared, so R2
@@ -15,9 +15,8 @@
       company the request is for: a bug that picked another company's
       file fails here, before R2 is asked (the file version of
       row-level security)
-    - the server itself only asks R2 two things: is a file there and how
-      big (HEAD, when a record attaches an upload), and delete one (the
-      sweep of uploads nothing used)
+    - the server checks upload sizes, deletes unused files, and reads
+      the company logo when branding an issued quotation
 */
 
 use chrono::{DateTime, Duration, Utc};
@@ -161,6 +160,36 @@ impl Storage {
     ) -> Result<String, StorageError> {
         check_owner(org_id, key)?;
         Ok(self.signed("GET", key, &[], now))
+    }
+
+    // Uploads of purpose logo are capped at 1 MiB. Only fetch a company's
+    // own logo, and keep the same bound while reading its bytes.
+    pub async fn read_logo(&self, org: Uuid, key: &str) -> Result<Vec<u8>, StorageError> {
+        if !key.starts_with(&format!("orgs/{org}/logo/")) {
+            return Err(StorageError("invalid company logo key".into()));
+        }
+        let url = self.get_url(org, key, Utc::now())?;
+        let mut response = self
+            .http
+            .get(url)
+            .send()
+            .await
+            .and_then(|r| r.error_for_status())
+            .map_err(|_| StorageError("failed to fetch company logo".into()))?;
+        let mut bytes = Vec::new();
+        while let Some(chunk) = response
+            .chunk()
+            .await
+            .map_err(|_| StorageError("incomplete logo".into()))?
+        {
+            if bytes.len() + chunk.len() > 1024 * 1024 {
+                return Err(StorageError(
+                    "company logo exceeds upload size limit".into(),
+                ));
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        Ok(bytes)
     }
 
     /*

@@ -19,6 +19,7 @@ import 'package:api_client/src/api/notifications_api.dart';
 import 'package:api_client/src/api/onboarding_api.dart';
 import 'package:api_client/src/api/platform_api.dart';
 import 'package:api_client/src/api/profile_api.dart';
+import 'package:api_client/src/api/quotations_api.dart';
 import 'package:api_client/src/api/quotes_api.dart';
 import 'package:api_client/src/api/stages_api.dart';
 import 'package:api_client/src/api/system_api.dart';
@@ -208,6 +209,12 @@ class ApiClient {
   /// by doing that all interceptors will not be executed
   ProfileApi getProfileApi() {
     return ProfileApi(dio);
+  }
+
+  /// Get QuotationsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  QuotationsApi getQuotationsApi() {
+    return QuotationsApi(dio);
   }
 
   /// Get QuotesApi instance, base route and serializer can be overridden by a given but be careful,

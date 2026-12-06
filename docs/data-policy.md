@@ -144,6 +144,20 @@ Privacy Policy, and log the decision in `decisions.md`.
   must name the company. The app's own quote requests are separate and
   stay MarkCliq's.
 
+## Company quotations
+
+**Built 2026-12-03 (F25).**
+
+- A company's admin writes a quotation for one of its leads or for
+  anyone else. Each revision keeps the recipient's contact details, the
+  items, prices and terms the admin entered.
+- An issued quotation's PDF is a private company record, kept in the
+  database with it, and keeps the company's name and logo as they were
+  at issue. Only the company's admins can open it.
+- Deleting a quotation deletes all its revisions and PDFs. Deleting a
+  lead deletes the quotations written for it. A quotation for someone
+  who isn't a lead is deleted from Quotes.
+
 ## Passwords, logins and codes
 
 - **Built 2026-11-22.** The website takes changes only from its own

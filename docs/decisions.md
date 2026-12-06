@@ -1091,3 +1091,39 @@ Change a decision by adding a new line, not by editing an old one.
   until markcliq.com's DNS moves from Spaceship to Cloudflare, which an
   R2 custom domain needs. MarkCliq registers as an Android developer this
   month (Google's verification); the QR is reprinted if the link changes.
+
+## 2026-12-07
+
+- **Quotation PDFs are drawn by Python in the API's image (F25).** The
+  API runs `render.py` (Cairo and Pango) for each issued quotation:
+  Pango shapes every Indian script with the Noto fonts, which most Rust
+  PDF libraries can't do (Devanagari's joined letters come out broken).
+  The cost: the image
+  carries Python, Cairo, Pango and the fonts (a few hundred MB more), and
+  CI installs them too. The script gets plain JSON on stdin and sets
+  customer text as text, never markup; at most 3 run at once, each
+  killed after 12 seconds.
+- **An issued quotation's PDF is stored in Postgres, not R2 (F25).** It's
+  made once at issue and must never change, and it's small (tens of KB
+  without a large logo). Keeping it in the same row as the revision
+  means it's written in the same transaction, deleted with the lead or
+  the quotation, and backed up with everything else. The trade-off: the
+  nightly dumps grow with every PDF. If a company issues thousands, move
+  them to R2.
+- **A quotation's prices include GST, with no breakdown yet (F25).**
+  Items are entered as the customer pays them and the PDF says "Total,
+  GST included". Whether to show rates and amounts (solar is often
+  billed partly as goods and partly as services) waits for the pilot
+  vendor and their accountant.
+- **A quotation is valid from today up to a year ahead (F25),** checked
+  on save and again on issue, so an expired quotation can't be issued.
+- **Quotation creates use the shared `idempotency.rs` pattern,** like
+  every other retried write, instead of their own lock and request hash;
+  the quotation gets its own id rather than reusing the key. The
+  migration was changed to match: it had never run on the server (local
+  databases that ran the first version need its tables dropped).
+- **The lead page and Leads list got small additions with F25** (a note
+  and Call button at the top of a lead, a "new leads waiting" banner,
+  and an Assigned / Unassigned filter, `?assigned=` on the API). Noted in
+  `docs/features/F20-leads.md`. Committed with quotations: they share
+  the contract, the generated clients and the lead page.

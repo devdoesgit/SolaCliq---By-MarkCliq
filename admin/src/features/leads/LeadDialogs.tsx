@@ -161,7 +161,7 @@ export function DeleteLeadDialog({
   return (
     <ActionDialog
       title={`Delete ${lead.name}'s lead?`}
-      body="Their details are gone for good, from you and their agent. Do this when someone asks to be forgotten."
+      body="Their details and linked quotations, including issued PDFs, are deleted permanently. Do this when someone asks to be forgotten."
       confirm="Delete lead"
       danger
       done="Lead deleted."

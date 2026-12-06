@@ -15,6 +15,7 @@ import {
   StatusPill,
 } from '../../components';
 import { formatDateTime, formatWhen } from '../../lib/format';
+import { QuoteList } from '../quotations/QuotationsPage';
 import { LEAD } from '../../lib/labels';
 import {
   ChooseAgentDialog,
@@ -52,6 +53,16 @@ export function LeadPage() {
             meta={`Leads / ${l.source} · ${formatWhen(l.received_at)}`}
             back={{ to: to('leads'), label: 'All leads' }}
           />
+          <section className="lead-overview" aria-label="Lead overview">
+            <div className="lead-overview-note">
+              <span className="eyebrow">Note from the office</span>
+              <p>{l.note?.trim() || 'No note added yet.'}</p>
+            </div>
+            <a className="sc-btn sc-btn-primary" href={`tel:+91${l.phone}`}>
+              <Icon name="phone" size={16} />
+              <span>Call {l.phone}</span>
+            </a>
+          </section>
           <div className="split">
             <div className="col">
               <Section title="From the form">
@@ -139,9 +150,11 @@ export function LeadPage() {
                   )}
                 </div>
               </Section>
+              <QuoteList leadId={l.id} />
               <Section title="Delete">
                 <p className="cell-sub">
-                  When someone asks to be forgotten, delete their lead. It can&apos;t be undone.
+                  When someone asks to be forgotten, delete their lead and its linked quotations. It
+                  can&apos;t be undone.
                 </p>
                 <DialogButton
                   label="Delete lead"

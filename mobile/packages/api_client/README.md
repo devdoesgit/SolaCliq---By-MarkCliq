@@ -161,6 +161,17 @@ Class | Method | HTTP request | Description
 [*ProfileApi*](doc/ProfileApi.md) | [**listMyDocuments**](doc/ProfileApi.md#listmydocuments) | **GET** /orgs/{org_id}/me/documents | The caller&#39;s documents this company holds
 [*ProfileApi*](doc/ProfileApi.md) | [**updateMyDetails**](doc/ProfileApi.md#updatemydetails) | **PUT** /me/details | Change the caller&#39;s personal details or payout bank
 [*ProfileApi*](doc/ProfileApi.md) | [**updateMySettings**](doc/ProfileApi.md#updatemysettings) | **PUT** /me/settings | Change the caller&#39;s settings
+[*QuotationsApi*](doc/QuotationsApi.md) | [**createQuotation**](doc/QuotationsApi.md#createquotation) | **POST** /orgs/{org_id}/admin/quotations | Write a quotation for a lead or anyone else
+[*QuotationsApi*](doc/QuotationsApi.md) | [**deleteQuotation**](doc/QuotationsApi.md#deletequotation) | **DELETE** /orgs/{org_id}/admin/quotations/{quote_id} | Delete a quotation with its revisions and PDFs
+[*QuotationsApi*](doc/QuotationsApi.md) | [**deleteQuotationPackage**](doc/QuotationsApi.md#deletequotationpackage) | **DELETE** /orgs/{org_id}/admin/quotation-packages/{package_id} | Remove a package
+[*QuotationsApi*](doc/QuotationsApi.md) | [**downloadQuotation**](doc/QuotationsApi.md#downloadquotation) | **GET** /orgs/{org_id}/admin/quotations/{quote_id}/revisions/{revision}/pdf | An issued revision&#39;s PDF
+[*QuotationsApi*](doc/QuotationsApi.md) | [**editQuotation**](doc/QuotationsApi.md#editquotation) | **PUT** /orgs/{org_id}/admin/quotations/{quote_id} | Save a draft revision
+[*QuotationsApi*](doc/QuotationsApi.md) | [**getQuotation**](doc/QuotationsApi.md#getquotation) | **GET** /orgs/{org_id}/admin/quotations/{quote_id} | A quotation and every revision, newest first
+[*QuotationsApi*](doc/QuotationsApi.md) | [**issueQuotation**](doc/QuotationsApi.md#issuequotation) | **POST** /orgs/{org_id}/admin/quotations/{quote_id}/issue | Issue a draft, which makes its PDF and locks it
+[*QuotationsApi*](doc/QuotationsApi.md) | [**listQuotationPackages**](doc/QuotationsApi.md#listquotationpackages) | **GET** /orgs/{org_id}/admin/quotation-packages | The company&#39;s saved packages, by name
+[*QuotationsApi*](doc/QuotationsApi.md) | [**listQuotations**](doc/QuotationsApi.md#listquotations) | **GET** /orgs/{org_id}/admin/quotations | The company&#39;s quotations, newest first
+[*QuotationsApi*](doc/QuotationsApi.md) | [**reviseQuotation**](doc/QuotationsApi.md#revisequotation) | **POST** /orgs/{org_id}/admin/quotations/{quote_id}/revise | Copy an issued revision into a new draft
+[*QuotationsApi*](doc/QuotationsApi.md) | [**saveQuotationPackage**](doc/QuotationsApi.md#savequotationpackage) | **PUT** /orgs/{org_id}/admin/quotation-packages/{package_id} | Save a package
 [*QuotesApi*](doc/QuotesApi.md) | [**createQuoteRequest**](doc/QuotesApi.md#createquoterequest) | **POST** /quote-requests | Ask for a solar quote
 [*StagesApi*](doc/StagesApi.md) | [**adminSetStage**](doc/StagesApi.md#adminsetstage) | **PUT** /orgs/{org_id}/admin/stages/{index} | Change one stage&#39;s name and template
 [*StagesApi*](doc/StagesApi.md) | [**listStages**](doc/StagesApi.md#liststages) | **GET** /orgs/{org_id}/stages | The company&#39;s 7 install stages
@@ -319,6 +330,19 @@ Class | Method | HTTP request | Description
  - [ProofPhoto](doc/ProofPhoto.md)
  - [ProofPhotoCreate](doc/ProofPhotoCreate.md)
  - [ProofSlot](doc/ProofSlot.md)
+ - [QuotationCreate](doc/QuotationCreate.md)
+ - [QuotationDetail](doc/QuotationDetail.md)
+ - [QuotationDraft](doc/QuotationDraft.md)
+ - [QuotationEdit](doc/QuotationEdit.md)
+ - [QuotationLine](doc/QuotationLine.md)
+ - [QuotationOffer](doc/QuotationOffer.md)
+ - [QuotationPackage](doc/QuotationPackage.md)
+ - [QuotationPackageEdit](doc/QuotationPackageEdit.md)
+ - [QuotationPage](doc/QuotationPage.md)
+ - [QuotationRecipient](doc/QuotationRecipient.md)
+ - [QuotationRevision](doc/QuotationRevision.md)
+ - [QuotationSummary](doc/QuotationSummary.md)
+ - [QuotationVersion](doc/QuotationVersion.md)
  - [QuoteEstimate](doc/QuoteEstimate.md)
  - [QuoteFor](doc/QuoteFor.md)
  - [QuoteRequest](doc/QuoteRequest.md)

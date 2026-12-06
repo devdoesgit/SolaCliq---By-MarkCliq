@@ -20,6 +20,7 @@ pub mod me;
 pub mod notifications;
 pub mod platform;
 pub mod profile;
+pub mod quotations;
 pub mod quotes;
 pub mod registration;
 pub mod stages;
@@ -52,6 +53,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .merge(expenses::router())
         .merge(platform::router())
         .merge(profile::router())
+        .merge(quotations::router())
         .merge(quotes::router())
         .merge(tasks::router())
         .merge(logo::router())

@@ -115,6 +115,19 @@ import 'package:api_client/src/model/problem_errors_inner.dart';
 import 'package:api_client/src/model/proof_photo.dart';
 import 'package:api_client/src/model/proof_photo_create.dart';
 import 'package:api_client/src/model/proof_slot.dart';
+import 'package:api_client/src/model/quotation_create.dart';
+import 'package:api_client/src/model/quotation_detail.dart';
+import 'package:api_client/src/model/quotation_draft.dart';
+import 'package:api_client/src/model/quotation_edit.dart';
+import 'package:api_client/src/model/quotation_line.dart';
+import 'package:api_client/src/model/quotation_offer.dart';
+import 'package:api_client/src/model/quotation_package.dart';
+import 'package:api_client/src/model/quotation_package_edit.dart';
+import 'package:api_client/src/model/quotation_page.dart';
+import 'package:api_client/src/model/quotation_recipient.dart';
+import 'package:api_client/src/model/quotation_revision.dart';
+import 'package:api_client/src/model/quotation_summary.dart';
+import 'package:api_client/src/model/quotation_version.dart';
 import 'package:api_client/src/model/quote_estimate.dart';
 import 'package:api_client/src/model/quote_request.dart';
 import 'package:api_client/src/model/quote_request_create.dart';
@@ -497,6 +510,45 @@ ReturnType deserialize<ReturnType, BaseType>(
           as ReturnType;
     case 'ProofSlot':
       return ProofSlot.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'QuotationCreate':
+      return QuotationCreate.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'QuotationDetail':
+      return QuotationDetail.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'QuotationDraft':
+      return QuotationDraft.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'QuotationEdit':
+      return QuotationEdit.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'QuotationLine':
+      return QuotationLine.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'QuotationOffer':
+      return QuotationOffer.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'QuotationPackage':
+      return QuotationPackage.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'QuotationPackageEdit':
+      return QuotationPackageEdit.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'QuotationPage':
+      return QuotationPage.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'QuotationRecipient':
+      return QuotationRecipient.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'QuotationRevision':
+      return QuotationRevision.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'QuotationSummary':
+      return QuotationSummary.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
+    case 'QuotationVersion':
+      return QuotationVersion.fromJson(value as Map<String, dynamic>)
+          as ReturnType;
     case 'QuoteEstimate':
       return QuoteEstimate.fromJson(value as Map<String, dynamic>)
           as ReturnType;

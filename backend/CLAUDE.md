@@ -27,6 +27,12 @@ In production the binary runs as `solacliq-api` in the image
 (`Dockerfile`); its commands go through `docker compose exec api
 solacliq-api <command>`.
 
+Quotation PDFs (F25) are drawn by a Python script the API runs, so
+running the tests or the API locally needs Python 3 with Cairo, Pango
+(GObject introspection), Pillow and the Noto fonts (Fedora:
+`python3-cairo python3-gobject pango python3-pillow google-noto-sans-fonts`).
+The production image and CI install them.
+
 ## Rules
 
 - Every `/orgs/{org_id}/...` handler takes `OrgMember<Roles>`; every
@@ -66,8 +72,9 @@ solacliq-api <command>`.
   customers, documents), `install` (phase 10), `admin` (the
   company's actions for the website), `admin_site` (what the website
   reads, price, stage, settings), `attendance` (F17), `logo` (F15),
-  `stages` (F19), `leads` (F20, with the public `POST /leads`); merged in
-  `routes/mod.rs`.
+  `stages` (F19), `leads` (F20, with the public `POST /leads`),
+  `quotations/` (F25: routes, and `pdf.rs` with `render.py` for the
+  PDF); merged in `routes/mod.rs`.
 - `src/stages.rs`: a company's 7 stage names and templates
   (`stages::load` reads the scope's company); use it wherever a stage
   is named, never a fixed list.

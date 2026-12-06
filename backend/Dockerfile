@@ -18,11 +18,12 @@ COPY src src
 # Newer than the placeholder build, so cargo rebuilds the crate itself.
 RUN touch src/main.rs src/lib.rs && cargo build --release --locked
 
-# Run: the binary, CA certificates (R2, Gmail and FCM are HTTPS) and
-# curl for the health check; nothing else.
+# Run: the binary, CA certificates (R2, Gmail and FCM are HTTPS), curl
+# for the health check, and Python with Cairo, Pango and the Noto fonts
+# for quotation PDFs (F25, routes/quotations/render.py).
 FROM docker.io/library/debian:bookworm-slim
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && apt-get install -y --no-install-recommends ca-certificates curl python3-cairo python3-gi-cairo python3-pil gir1.2-pango-1.0 fonts-noto-core \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin solacliq
 COPY --from=build /src/target/release/backend /usr/local/bin/solacliq-api

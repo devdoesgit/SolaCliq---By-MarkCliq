@@ -48,6 +48,17 @@ who has it and where it stands, the moment the person submits the form.
 - **Admins** see a count of new leads in the sidebar, and a
   `lead_new` notification for each.
 
+## Added 2026-12-03
+
+On the website, alongside F25 (quotations):
+
+- **A lead's page** opens with the office's note and a Call button
+  (`tel:` link), and lists the lead's quotations.
+- **Leads** shows how many new leads are waiting, with "Review
+  unassigned leads", and a second filter: Everyone, Unassigned,
+  Assigned (`GET /orgs/{org_id}/leads?assigned=true|false`). Both
+  filters stay in the address when one changes.
+
 ## Isolation and data
 
 Leads are company data under row-level security. The company is the Data
@@ -58,7 +69,8 @@ company. See `docs/data-policy.md`, "Leads".
 
 - `POST /leads`: public, lead key. Creates a lead (201), or returns the
   one with that `external_id` (200).
-- `GET /orgs/{org_id}/leads`: admins. Filters: `status`, `agent_id`, `q`.
+- `GET /orgs/{org_id}/leads`: admins. Filters: `status`, `agent_id`,
+  `assigned`, `q`.
 - `GET /orgs/{org_id}/leads/mine`: sales agents. Their leads.
 - `GET /orgs/{org_id}/leads/{lead_id}`: admins, or the agent it's with.
 - `PATCH /orgs/{org_id}/leads/{lead_id}`: admins (status, note, agent);

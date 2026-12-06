@@ -43,6 +43,7 @@ Status: `planned` → `spec` (spec written, under review) → `building` →
 | F22 | MarkCliq's company review (website) | built 2026-11-25: Companies list by status, a company's page, approve, reject with a reason, suspend, restore (`features/F22-platform-companies.md`) |
 | F23 | Client demo APK | built 2026-11-27: separate demo identity, offline local fixtures and illustrative personas/scenarios (`features/F23-client-demo.md`) |
 | F24 | Geotagged proof photos | built 2026-11-29, checked on the emulator: a text stamp like GPS Map Camera's (address from the phone's geocoder, lat and long, time, company) and EXIF GPS on proof photos, made on the phone (`features/F24-geotag-stamp.md`) |
+| F25 | Company quotations | built 2026-12-03, reviewed 2026-12-07: quotes for a lead or anyone, revisions, saved packages, a branded PDF made at issue; website only (`features/F25-quotations.md`) |
 
 ## Which part each feature touches
 
@@ -70,6 +71,7 @@ Status: `planned` → `spec` (spec written, under review) → `building` →
 | F20 | `leads`, lead key, `POST /leads` | "Leads for you" on Customers, lead page | Leads, lead page, key in Settings |
 | F21 | `PATCH` member, resend invite | New role's home on next load | Role and pay on the member page, Resend invite |
 | F24 | — | Stamp and EXIF on proof photos (address from the phone) | — (photos show the stamp) |
+| F25 | `quotations`, revisions, packages, PDF at issue | — | Quotes, a quote's page, Quotes on a lead |
 
 ## Scope per feature
 

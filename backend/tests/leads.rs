@@ -213,6 +213,41 @@ async fn the_form_must_be_sound(db: PgPool) {
     assert!(list(&db, a, &admin, "").await.is_empty());
 }
 
+// The admin's list, by whether a lead is with an agent yet.
+#[sqlx::test]
+async fn the_admin_filters_leads_by_whether_they_are_assigned(db: PgPool) {
+    let a = org(&db, "Arka Solar", "active").await;
+    let admin = member(&db, a, "admin@example.com", "org_admin", None).await;
+    member(&db, a, "meena@example.com", "agent", Some("commission")).await;
+    let key = make_key(&db, a, &admin).await;
+    let given = send(&db, &key, lead("Asha")).await.body["id"].clone();
+    let waiting = send(&db, &key, lead("Unassigned")).await.body["id"].clone();
+    let meena = user_id(&db, "meena@example.com").await;
+    let path = format!("/api/v1/orgs/{a}/leads/{}", given.as_str().unwrap());
+    let res = call(
+        &db,
+        "PATCH",
+        &path,
+        &admin,
+        Some(json!({"agent_id": meena})),
+    )
+    .await;
+    assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+
+    let ids = |leads: Vec<Value>| {
+        leads
+            .into_iter()
+            .map(|l| l["id"].clone())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(ids(list(&db, a, &admin, "?assigned=true").await), [given]);
+    assert_eq!(
+        ids(list(&db, a, &admin, "?assigned=false").await),
+        [waiting]
+    );
+    assert_eq!(list(&db, a, &admin, "").await.len(), 2);
+}
+
 #[sqlx::test]
 async fn the_admin_hands_a_lead_to_an_agent_who_works_it(db: PgPool) {
     let a = org(&db, "Arka Solar", "active").await;

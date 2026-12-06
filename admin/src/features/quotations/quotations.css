@@ -1,0 +1,118 @@
+.quote-form fieldset {
+  display: grid;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  gap: 16px;
+}
+.quote-form .card {
+  display: grid;
+  gap: 14px;
+}
+.quote-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.quote-line {
+  display: grid;
+  grid-template-columns: minmax(160px, 2fr) minmax(75px, 0.6fr) minmax(105px, 1fr) auto;
+  gap: 10px;
+  align-items: end;
+}
+.quote-totals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 24px;
+  margin: 10px 0;
+}
+.quote-totals dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+.quote-terms {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .quote-fields,
+  .quote-line {
+    grid-template-columns: 1fr 1fr;
+  }
+  .quote-line > :first-child {
+    grid-column: 1/-1;
+  }
+}
+.quote-items {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.quote-items th,
+.quote-items td {
+  text-align: right;
+  padding: 8px 3px;
+  border-bottom: 1px solid var(--line);
+}
+.quote-items th:first-child,
+.quote-items td:first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.quote-form .quote-package {
+  display: block;
+  padding: 0;
+}
+.quote-package summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 12px 18px;
+  border-radius: inherit;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+.quote-package summary::-webkit-details-marker {
+  display: none;
+}
+.quote-package summary:hover {
+  background: var(--cream);
+}
+.quote-package summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -3px;
+}
+.quote-package summary svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+.quote-package[open] summary svg {
+  transform: rotate(90deg);
+}
+.quote-package-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding: 16px 18px 18px;
+}
+.quote-package-body .sc-field {
+  flex: 0 1 24rem;
+  min-width: 0;
+}
+.quote-package-body .actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .quote-package-body .sc-field {
+    flex-basis: 100%;
+  }
+}

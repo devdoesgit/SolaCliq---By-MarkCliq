@@ -28,6 +28,11 @@ const FILTERS: { value: LeadStatus | ''; label: string }[] = [
 
 // More agents than this, and "Give to" opens a list instead of chips.
 const AGENT_CHIPS = 4;
+const OWNERSHIP = [
+  { value: '', label: 'Everyone' },
+  { value: 'unassigned', label: 'Unassigned' },
+  { value: 'assigned', label: 'Assigned' },
+] as const;
 
 /*
   F20: the company's landing-page leads, newest first, as a table to
@@ -40,14 +45,16 @@ export function LeadsPage() {
   const waiting = useReview(orgId).data?.leads.length;
   const [params, setParams] = useSearchParams();
   const status = readFilter(params.get('status'), FILTERS, 'new');
+  const ownership = readFilter(params.get('owner'), OWNERSHIP, '');
+  const assigned = ownership ? ownership === 'assigned' : undefined;
   const q = params.get('q') ?? '';
   const agents = useAgents(orgId);
-  const leads = usePages(orgId, ['leads', status, q], (cursor, signal) =>
+  const leads = usePages(orgId, ['leads', status, ownership, q], (cursor, signal) =>
     unwrap(
       api.GET('/orgs/{org_id}/leads', {
         params: {
           path: { org_id: orgId },
-          query: { status: status || undefined, q: q || undefined, cursor },
+          query: { status: status || undefined, q: q || undefined, assigned, cursor },
         },
         signal,
       }),
@@ -61,16 +68,35 @@ export function LeadsPage() {
     setParams(next);
   }
 
+  function filterTo(key: 'owner' | 'status', value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    return `${to('leads')}?${next}`;
+  }
+
   return (
     <>
       <PageHeader title="Leads" meta="From your landing page" />
+      <section className="lead-queue" aria-label="Lead queue summary">
+        <div>
+          <strong>{waiting ?? '—'}</strong>
+          <span>new leads waiting for follow-up</span>
+        </div>
+        <Link
+          className="sc-btn sc-btn-primary sc-btn-compact"
+          to={`${to('leads')}?status=new&owner=unassigned`}
+        >
+          Review unassigned leads
+        </Link>
+      </section>
       <div className="toolbar">
         <nav className="chips" aria-label="Status">
           {FILTERS.map((option) => (
             <Link
               key={option.value || 'all'}
               className="chip"
-              to={`${to('leads')}?status=${option.value || 'all'}`}
+              to={filterTo('status', option.value || 'all')}
               aria-current={option.value === status ? 'true' : undefined}
             >
               {option.value && (
@@ -78,6 +104,18 @@ export function LeadsPage() {
               )}
               {option.label}
               {option.value === 'new' && !!waiting && <span className="chip-count">{waiting}</span>}
+            </Link>
+          ))}
+        </nav>
+        <nav className="chips lead-owner-filters" aria-label="Assignment">
+          {OWNERSHIP.map((option) => (
+            <Link
+              key={option.value || 'everyone'}
+              className="chip"
+              to={filterTo('owner', option.value)}
+              aria-current={ownership === option.value ? 'true' : undefined}
+            >
+              {option.label}
             </Link>
           ))}
         </nav>
@@ -91,9 +129,11 @@ export function LeadsPage() {
           empty={
             q
               ? 'No lead matches that.'
-              : status === 'new'
-                ? 'No new leads. They arrive here the moment someone fills your landing page.'
-                : 'No leads here.'
+              : ownership
+                ? `No ${ownership} leads here.`
+                : status === 'new'
+                  ? 'No new leads. They arrive here the moment someone fills your landing page.'
+                  : 'No leads here.'
           }
           columns={[
             {

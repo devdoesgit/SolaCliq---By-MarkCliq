@@ -9,6 +9,7 @@ import { AttendancePage } from './features/attendance/AttendancePage';
 import { DownloadPage } from './features/download/DownloadPage';
 import { NotificationsPage } from './features/inbox/NotificationsPage';
 import { LeadPage } from './features/leads/LeadPage';
+import { QuotesPage, QuotePage, NewQuotePage } from './features/quotations/QuotationsPage';
 import { LeadsPage } from './features/leads/LeadsPage';
 import { DeleteAccountPage } from './features/legal/DeleteAccountPage';
 import { LegalPage } from './features/legal/LegalPage';
@@ -68,6 +69,9 @@ export const routes = [
           { path: 'expenses/:expenseId', element: <ExpensesPage /> },
           { path: 'commissions', element: <CommissionsPage /> },
           { path: 'payments', element: <PaymentsPage /> },
+          { path: 'quotes', element: <QuotesPage /> },
+          { path: 'quotes/new', element: <NewQuotePage /> },
+          { path: 'quotes/:quoteId', element: <QuotePage /> },
           { path: 'leads', element: <LeadsPage /> },
           { path: 'leads/:leadId', element: <LeadPage /> },
           { path: 'attendance', element: <AttendancePage /> },

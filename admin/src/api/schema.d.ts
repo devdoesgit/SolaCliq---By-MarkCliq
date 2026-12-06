@@ -4,6 +4,175 @@
  */
 
 export interface paths {
+    "/orgs/{org_id}/admin/quotations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The company's quotations, newest first
+         * @description Company admins. Each row shows the latest revision. Filter by
+         *     `lead_id` for one lead's quotations (F25).
+         */
+        get: operations["listQuotations"];
+        put?: never;
+        /**
+         * Write a quotation for a lead or anyone else
+         * @description Company admins, *idem*. With `lead_id` the lead's name, phone,
+         *     email and city/PIN are copied in unless `recipient` is sent.
+         *     Starts as revision 1, a draft, with its reference (`QT-0001`).
+         *     `valid_until`: from today (India) up to a year ahead.
+         */
+        post: operations["createQuotation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org_id}/admin/quotations/{quote_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A quotation and every revision, newest first
+         * @description Company admins.
+         */
+        get: operations["getQuotation"];
+        /**
+         * Save a draft revision
+         * @description Company admins. Names the `revision` and the `version` it started
+         *     from; an issued revision or a changed version is 409
+         *     `quotation.changed`.
+         */
+        put: operations["editQuotation"];
+        post?: never;
+        /**
+         * Delete a quotation with its revisions and PDFs
+         * @description Company admins. Can't be undone.
+         */
+        delete: operations["deleteQuotation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org_id}/admin/quotations/{quote_id}/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue a draft, which makes its PDF and locks it
+         * @description Company admins. The PDF carries the company's name, address,
+         *     GSTIN, phone and logo as they are now, and never changes. Sending
+         *     it again for an issued revision changes nothing. A passed
+         *     `valid_until` is 422; 503 when the PDF can't be made right now
+         *     (the draft stays a draft).
+         */
+        post: operations["issueQuotation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org_id}/admin/quotations/{quote_id}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy an issued revision into a new draft
+         * @description Company admins. The new revision is the issued one's number plus
+         *     one; sending it again changes nothing.
+         */
+        post: operations["reviseQuotation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org_id}/admin/quotations/{quote_id}/revisions/{revision}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * An issued revision's PDF
+         * @description Company admins. `application/pdf`, not cached.
+         */
+        get: operations["downloadQuotation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org_id}/admin/quotation-packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The company's saved packages, by name
+         * @description Company admins. Items, subsidy and terms to start a quotation from.
+         */
+        get: operations["listQuotationPackages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org_id}/admin/quotation-packages/{package_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a package
+         * @description Company admins. `version` 0 makes a new one with this id;
+         *     otherwise the version it started from (409 if it changed). A
+         *     quotation keeps its own copy, so no quotation changes.
+         */
+        put: operations["saveQuotationPackage"];
+        post?: never;
+        /**
+         * Remove a package
+         * @description Company admins. Quotations that used it keep their items.
+         */
+        delete: operations["deleteQuotationPackage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -2882,6 +3051,102 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        QuotationLine: {
+            description: string;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int64 */
+            unit_price: number;
+        };
+        QuotationOffer: {
+            items: components["schemas"]["QuotationLine"][];
+            /** Format: int64 */
+            subsidy: number;
+            terms: string;
+        };
+        QuotationRecipient: {
+            name: string;
+            phone: string;
+            email: string;
+            location: string;
+        };
+        QuotationDraft: {
+            recipient: components["schemas"]["QuotationRecipient"];
+            offer: components["schemas"]["QuotationOffer"];
+            /** Format: date */
+            valid_until: string;
+        };
+        QuotationCreate: {
+            /** Format: uuid */
+            lead_id?: string;
+            recipient?: components["schemas"]["QuotationRecipient"];
+            offer: components["schemas"]["QuotationOffer"];
+            /** Format: date */
+            valid_until: string;
+        };
+        QuotationEdit: {
+            /** Format: int32 */
+            revision: number;
+            /** Format: int32 */
+            version: number;
+            draft: components["schemas"]["QuotationDraft"];
+        };
+        QuotationVersion: {
+            /** Format: int32 */
+            revision: number;
+            /** Format: int32 */
+            version: number;
+        };
+        QuotationRevision: {
+            /** Format: int32 */
+            revision: number;
+            /** Format: int32 */
+            version: number;
+            /** Format: date-time */
+            issued_at?: string;
+            draft: components["schemas"]["QuotationDraft"];
+            /** Format: int64 */
+            total: number;
+        };
+        QuotationDetail: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            /** Format: uuid */
+            lead_id?: string;
+            revisions: components["schemas"]["QuotationRevision"][];
+        };
+        QuotationSummary: {
+            /** Format: uuid */
+            id: string;
+            reference: string;
+            recipient: string;
+            /** Format: int32 */
+            revision: number;
+            /** Format: int64 */
+            total: number;
+            issued: boolean;
+            /** Format: date-time */
+            created_at: string;
+        };
+        QuotationPage: {
+            items: components["schemas"]["QuotationSummary"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        QuotationPackage: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            offer: components["schemas"]["QuotationOffer"];
+            /** Format: int32 */
+            version: number;
+        };
+        QuotationPackageEdit: {
+            name: string;
+            offer: components["schemas"]["QuotationOffer"];
+            /** Format: int32 */
+            version: number;
+        };
         Health: {
             /** @enum {string} */
             status: "ok" | "degraded";
@@ -4707,6 +4972,378 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listQuotations: {
+        parameters: {
+            query?: {
+                lead_id?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List company quotations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationPage"];
+                };
+            };
+            /** @description Request failed. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createQuotation: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationCreate"];
+            };
+        };
+        responses: {
+            /** @description Create a linked or standalone quotation */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationDetail"];
+                };
+            };
+            /** @description Request failed. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getQuotation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Read a quotation and its revisions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationDetail"];
+                };
+            };
+            /** @description Request failed. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    editQuotation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationEdit"];
+            };
+        };
+        responses: {
+            /** @description Save a draft with its expected version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationDetail"];
+                };
+            };
+            /** @description Request failed. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteQuotation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Erase the quotation and its issued files */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request failed. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    issueQuotation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationVersion"];
+            };
+        };
+        responses: {
+            /** @description Issue the saved draft */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationDetail"];
+                };
+            };
+            /** @description Request failed. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reviseQuotation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationVersion"];
+            };
+        };
+        responses: {
+            /** @description Copy an issued revision into a new draft */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationDetail"];
+                };
+            };
+            /** @description Request failed. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    downloadQuotation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                quote_id: string;
+                revision: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Download the issued PDF */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Request failed. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listQuotationPackages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List saved company packages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationPackage"][];
+                };
+            };
+            /** @description Request failed. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveQuotationPackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                package_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotationPackageEdit"];
+            };
+        };
+        responses: {
+            /** @description Create or edit a reusable package */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuotationPackage"];
+                };
+            };
+            /** @description Request failed. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteQuotationPackage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                org_id: string;
+                package_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Remove a package from the catalogue */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request failed. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getHealth: {
         parameters: {
             query?: never;
@@ -8102,6 +8739,8 @@ export interface operations {
                 status?: components["schemas"]["LeadStatus"];
                 /** @description Only the leads with this agent. */
                 agent_id?: components["schemas"]["Id"];
+                /** @description Filter by whether the lead has an assigned agent. */
+                assigned?: boolean;
                 q?: string;
                 /** @description The previous page's `next_cursor`. */
                 cursor?: string;

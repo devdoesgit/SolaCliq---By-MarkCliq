@@ -4,7 +4,7 @@
  */
 export function readFilter<T extends string>(
   raw: string | null,
-  options: { value: T | '' }[],
+  options: readonly { value: T | '' }[],
   fallback: T | '',
 ): T | '' {
   if (raw === 'all') return '';

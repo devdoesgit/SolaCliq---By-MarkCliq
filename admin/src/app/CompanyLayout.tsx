@@ -20,6 +20,7 @@ const NAV: { path: string; label: string; icon: IconName; waiting?: Part; group?
     waiting: 'registrations',
     group: 'Work',
   },
+  { path: 'quotes', label: 'Quotes', icon: 'projects', group: 'Work' },
   { path: 'leads', label: 'Leads', icon: 'leads', waiting: 'leads', group: 'Work' },
   {
     path: 'commissions',

@@ -267,6 +267,8 @@ beforeEach(() => {
     '/orgs/{org_id}/stages': () => answer(200, { stages: TEMPLATES }),
     '/orgs/{org_id}/leads': () => answer(200, page([lead()])),
     '/orgs/{org_id}/leads/{lead_id}': () => answer(200, { ...lead(), extra: {}, updated_at: at }),
+    [`${A}/quotations`]: () => answer(200, page([])),
+    [`${A}/quotation-packages`]: () => answer(200, []),
     [`${A}/lead-key`]: () => answer(200, { set: false }),
     '/orgs/{org_id}/members': () => answer(200, page([installer])),
     [`${A}/customers`]: () => answer(200, page([customer()])),
@@ -942,10 +944,17 @@ describe('attendance', () => {
   });
 
   it('shows the month and downloads its CSV', async () => {
-    reads['/orgs/{org_id}/attendance/month'] = () =>
+    reads['/orgs/{org_id}/attendance/month'] = ({ month }) =>
       answer(200, {
-        month: '2026-11',
-        people: [{ person: ravi, days: [worked], days_worked: 1, minutes: 568 }],
+        month,
+        people: [
+          {
+            person: ravi,
+            days: [{ ...worked, date: String(month) + '-03' }],
+            days_worked: 1,
+            minutes: 568,
+          },
+        ],
       });
     reads['/orgs/{org_id}/attendance/month.csv'] = () => answer(200, 'name,role\n');
     const made = vi.fn(() => 'blob:csv');
@@ -1153,6 +1162,21 @@ describe('stage templates (F19)', () => {
 });
 
 describe('leads (F20)', () => {
+  it('sends assignment filters and keeps them when changing status', async () => {
+    open(`/c/${ORG}/leads`);
+    const leadQuery = () => queries.filter((q) => q.path === '/orgs/{org_id}/leads').at(-1)?.query;
+    await userEvent.click(await screen.findByRole('link', { name: 'Review unassigned leads' }));
+    await vi.waitFor(() => expect(leadQuery()).toMatchObject({ assigned: false, status: 'new' }));
+    await userEvent.click(screen.getByRole('link', { name: 'Contacted' }));
+    await vi.waitFor(() =>
+      expect(leadQuery()).toMatchObject({ assigned: false, status: 'contacted' }),
+    );
+    await userEvent.click(screen.getByRole('link', { name: 'Assigned' }));
+    await vi.waitFor(() =>
+      expect(leadQuery()).toMatchObject({ assigned: true, status: 'contacted' }),
+    );
+  });
+
   it('new leads are listed, and one goes to an agent through a dialog', async () => {
     reads['/orgs/{org_id}/members'] = () => answer(200, page([agent]));
     open(`/c/${ORG}/leads`);
@@ -1360,5 +1384,72 @@ describe("MarkCliq's companies (F22)", () => {
     open('/platform/companies');
     expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
     expect(queries.some((q) => q.path.startsWith('/platform'))).toBe(false);
+  });
+});
+
+describe('company quotations', () => {
+  it('opens the editor from a lead with its contact details', async () => {
+    open(`/c/${ORG}/leads/l1`);
+    await userEvent.click(await screen.findByRole('link', { name: 'Create quote' }));
+    expect(await screen.findByLabelText('Recipient name')).toHaveValue('Asha Lead');
+    expect(screen.getByLabelText('Phone')).toHaveValue('9814022671');
+    expect(sent).toHaveLength(0);
+  });
+
+  it('saves a standalone quote with GST-inclusive prices in paise', async () => {
+    open(`/c/${ORG}/quotes`);
+    await userEvent.click(await screen.findByRole('link', { name: 'New quote' }));
+    await fill('Recipient name', 'Walk-in buyer');
+    await fill('Item 1', '3 kW installation');
+    await fill('Unit price, ₹', '180000.55');
+    const quote = { id: 'q1', reference: 'QT-0001', revisions: [] as object[] };
+    write = ({ body }) => {
+      quote.revisions = [{ draft: body, total: 18000055, revision: 1, version: 1 }];
+      return answer(201, quote);
+    };
+    reads[`${A}/quotations/{quote_id}`] = () => answer(200, quote);
+    await click('Save draft');
+    expect(await screen.findByRole('heading', { name: 'QT-0001' })).toBeInTheDocument();
+    expect(sent[0]).toMatchObject({
+      path: `${A}/quotations`,
+      body: {
+        recipient: { name: 'Walk-in buyer' },
+        offer: { items: [{ quantity: 1, unit_price: 18000055 }] },
+      },
+    });
+    expect(queries.some((q) => q.path === '/orgs/{org_id}/leads/{lead_id}')).toBe(false);
+  });
+
+  it('deletes a quote only after confirming in a dialog', async () => {
+    const quote = {
+      id: 'q1',
+      reference: 'QT-0001',
+      revisions: [
+        {
+          revision: 1,
+          version: 1,
+          total: 18000000,
+          draft: {
+            recipient: { name: 'Walk-in buyer', phone: '', email: '', location: '' },
+            valid_until: '2027-01-06',
+            offer: {
+              items: [{ description: 'Kit', quantity: 1, unit_price: 18000000 }],
+              subsidy: 0,
+              terms: '',
+            },
+          },
+        },
+      ],
+    };
+    reads[`${A}/quotations/{quote_id}`] = () => answer(200, quote);
+    open(`/c/${ORG}/quotes/q1`);
+    expect(await screen.findByText('6 Jan 2027')).toBeInTheDocument();
+    write = () => answer(204);
+    await click('Delete quotation');
+    expect(sent).toHaveLength(0);
+    await confirm('Delete quotation');
+    await vi.waitFor(() =>
+      expect(sent[0]).toMatchObject({ method: 'DELETE', path: `${A}/quotations/{quote_id}` }),
+    );
   });
 });

@@ -429,6 +429,7 @@ macro_rules! select_lead {
 pub struct LeadQuery {
     status: Option<LeadStatus>,
     agent_id: Option<Uuid>,
+    assigned: Option<bool>,
     q: Option<String>,
     cursor: Option<String>,
     limit: Option<i64>,
@@ -483,6 +484,7 @@ async fn list_leads(
                 OR strpos(lower(coalesce(l.email, '')), lower($5)) > 0
                 OR strpos(lower(coalesce(l.city, '')), lower($5)) > 0)
            AND ($6::timestamptz IS NULL OR (l.created_at, l.id) < ($6, $7))
+           AND ($8::boolean IS NULL OR (l.agent_id IS NOT NULL) = $8)
          ORDER BY l.created_at DESC, l.id DESC LIMIT $2",
     )
     .bind(admin.org_id)
@@ -492,6 +494,7 @@ async fn list_leads(
     .bind(words)
     .bind(page.after_time())
     .bind(page.after_id())
+    .bind(q.assigned)
     .fetch_all(&mut *tx)
     .await?;
     tx.commit().await?;
