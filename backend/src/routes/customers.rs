@@ -560,7 +560,9 @@ macro_rules! select_customer {
         concat!(
             "SELECT c.id, c.name, c.phone, coalesce(c.system_kw, 0) AS system_kw,
                     coalesce(c.city, c.address) AS place, c.kyc_status, c.created_at,
-                    c.stage_index, c.rejected_note,
+                    c.stage_index, c.stage_count, c.rejected_note,
+                    (SELECT cs.name FROM customer_stages cs
+                     WHERE cs.customer_id = c.id AND cs.position = c.stage_index) AS stage_name,
                     c.commission, c.commission_proposed, c.commission_status,
                     c.commission_admin_note, ca.name AS commission_admin_name,
                     c.commission_admin_at, c.commission_payable_since, c.commission_paid_on,
@@ -592,6 +594,9 @@ struct Row {
     kyc_status: KycStatus,
     created_at: DateTime<Utc>,
     stage_index: Option<i32>,
+    // The project's own count and the name of its stage (F19).
+    stage_count: i32,
+    stage_name: Option<String>,
     rejected_note: Option<String>,
     commission: Option<i64>,
     commission_proposed: Option<i64>,
@@ -628,7 +633,7 @@ impl Row {
             },
             KycStatus::Approved => self
                 .stage_index
-                .and_then(|i| stages.line(i))
+                .and_then(|i| stages::line(i, self.stage_name.as_deref(), stages))
                 .unwrap_or_else(|| "Approved".into()),
             KycStatus::Rejected => self
                 .rejected_note
@@ -676,8 +681,11 @@ impl Row {
         let stage = match (self.kyc_status, self.stage_index) {
             (KycStatus::Approved, Some(index)) => Some(CustomerStage {
                 index,
-                count: stages::COUNT,
-                label: stages.name_at(index).to_owned(),
+                count: self.stage_count,
+                label: self
+                    .stage_name
+                    .clone()
+                    .unwrap_or_else(|| stages.name_at(index).to_owned()),
             }),
             _ => None,
         };

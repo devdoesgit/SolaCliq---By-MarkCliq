@@ -13,6 +13,8 @@ abstract class _$AdminOverviewCWProxy {
 
   AdminOverview byStage(List<int> byStage);
 
+  AdminOverview onOlderList(int onOlderList);
+
   AdminOverview collectedThisMonth(int collectedThisMonth);
 
   AdminOverview toCollect(int toCollect);
@@ -31,6 +33,7 @@ abstract class _$AdminOverviewCWProxy {
     String today,
     int installsRunning,
     List<int> byStage,
+    int onOlderList,
     int collectedThisMonth,
     int toCollect,
     List<FinishedWeek> finishedByWeek,
@@ -53,6 +56,9 @@ class _$AdminOverviewCWProxyImpl implements _$AdminOverviewCWProxy {
 
   @override
   AdminOverview byStage(List<int> byStage) => this(byStage: byStage);
+
+  @override
+  AdminOverview onOlderList(int onOlderList) => this(onOlderList: onOlderList);
 
   @override
   AdminOverview collectedThisMonth(int collectedThisMonth) =>
@@ -80,6 +86,7 @@ class _$AdminOverviewCWProxyImpl implements _$AdminOverviewCWProxy {
     Object? today = const $CopyWithPlaceholder(),
     Object? installsRunning = const $CopyWithPlaceholder(),
     Object? byStage = const $CopyWithPlaceholder(),
+    Object? onOlderList = const $CopyWithPlaceholder(),
     Object? collectedThisMonth = const $CopyWithPlaceholder(),
     Object? toCollect = const $CopyWithPlaceholder(),
     Object? finishedByWeek = const $CopyWithPlaceholder(),
@@ -98,6 +105,10 @@ class _$AdminOverviewCWProxyImpl implements _$AdminOverviewCWProxy {
           ? _value.byStage
           // ignore: cast_nullable_to_non_nullable
           : byStage as List<int>,
+      onOlderList: onOlderList == const $CopyWithPlaceholder()
+          ? _value.onOlderList
+          // ignore: cast_nullable_to_non_nullable
+          : onOlderList as int,
       collectedThisMonth: collectedThisMonth == const $CopyWithPlaceholder()
           ? _value.collectedThisMonth
           // ignore: cast_nullable_to_non_nullable
@@ -139,6 +150,7 @@ AdminOverview _$AdminOverviewFromJson(Map<String, dynamic> json) =>
             'today',
             'installs_running',
             'by_stage',
+            'on_older_list',
             'collected_this_month',
             'to_collect',
             'finished_by_week',
@@ -154,6 +166,10 @@ AdminOverview _$AdminOverviewFromJson(Map<String, dynamic> json) =>
           byStage: $checkedConvert(
             'by_stage',
             (v) => (v as List<dynamic>).map((e) => (e as num).toInt()).toList(),
+          ),
+          onOlderList: $checkedConvert(
+            'on_older_list',
+            (v) => (v as num).toInt(),
           ),
           collectedThisMonth: $checkedConvert(
             'collected_this_month',
@@ -176,6 +192,7 @@ AdminOverview _$AdminOverviewFromJson(Map<String, dynamic> json) =>
       fieldKeyMap: const {
         'installsRunning': 'installs_running',
         'byStage': 'by_stage',
+        'onOlderList': 'on_older_list',
         'collectedThisMonth': 'collected_this_month',
         'toCollect': 'to_collect',
         'finishedByWeek': 'finished_by_week',
@@ -188,6 +205,7 @@ Map<String, dynamic> _$AdminOverviewToJson(
   'today': instance.today,
   'installs_running': instance.installsRunning,
   'by_stage': instance.byStage,
+  'on_older_list': instance.onOlderList,
   'collected_this_month': instance.collectedThisMonth,
   'to_collect': instance.toCollect,
   'finished_by_week': instance.finishedByWeek.map((e) => e.toJson()).toList(),

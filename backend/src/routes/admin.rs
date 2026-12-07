@@ -282,7 +282,7 @@ pub struct ChecklistCreate {
 pub struct TaskCreate {
     pub customer_id: Uuid,
     pub title: String,
-    // The install stage this task finishes, 1 to 7.
+    // The install stage this task finishes, 1 to the project's count.
     pub stage_index: i32,
     // A worker of this company.
     pub assignee_id: Uuid,
@@ -325,9 +325,6 @@ fn check_parts(task: &TaskCreate) -> ApiResult<()> {
     let title = task.title.trim();
     if title.is_empty() || title.chars().count() > 100 {
         return bad("title", "1 to 100 characters.");
-    }
-    if !(1..=stages::COUNT).contains(&task.stage_index) {
-        return bad("stage_index", "1 to 7.");
     }
     let mut ids = BTreeSet::new();
     for s in &task.photos {
@@ -432,6 +429,15 @@ async fn create_task(
     .ok_or_else(|| {
         ApiError::validation(Vec::new()).field("customer_id", "Choose an approved customer.")
     })?;
+    let count = stages::for_customer(&mut tx, req.customer_id)
+        .await?
+        .count();
+    if !(1..=count).contains(&req.stage_index) {
+        return Err(ApiError::validation(Vec::new()).field(
+            "stage_index",
+            format!("1 to {count}, this project's stages."),
+        ));
+    }
     worker(&mut tx, req.assignee_id, "assignee_id").await?;
 
     let id = Uuid::now_v7();
@@ -574,25 +580,36 @@ async fn approve_task(
     .bind(admin.user_id)
     .execute(&mut *tx)
     .await?;
-    let count = stages::COUNT;
-    let next = (stage + 1).min(count);
-    let names = stages::load(&mut tx).await?;
-    sqlx::query(
+    let names = stages::for_customer(&mut tx, customer_id).await?;
+    let next = (stage + 1).min(names.count());
+    let moved = sqlx::query(
         "UPDATE customers SET stage_index = $2
          WHERE id = $1 AND coalesce(stage_index, 1) < $2",
     )
     .bind(customer_id)
     .bind(next)
     .execute(&mut *tx)
-    .await?;
-    let moved = format!("Moved to Stage {next}");
+    .await?
+    .rows_affected()
+        > 0;
+    /*
+        Says "moved" only when the project moved: approving at its last
+        stage, or a stage it's already past, leaves it where it is
+    */
+    let line = if moved {
+        format!("Moved to Stage {next}")
+    } else if stage >= names.count() {
+        "Last stage done".to_owned()
+    } else {
+        "Approved".to_owned()
+    };
     event(
         &mut tx,
         admin.org_id,
         path.task_id,
         TaskEventKind::Approved,
         admin.user_id,
-        Some(&moved),
+        Some(&line),
     )
     .await?;
     notify::add(
@@ -601,7 +618,11 @@ async fn approve_task(
         worker_id,
         Kind::TaskApproved,
         &format!("Stage {stage} approved"),
-        &format!("{customer} · {title} · moved to {}", names.name_at(next)),
+        &if moved {
+            format!("{customer} · {title} · moved to {}", names.name_at(next))
+        } else {
+            format!("{customer} · {title} · {}", line.to_lowercase())
+        },
         Links {
             task_id: Some(path.task_id),
             ..Links::default()
@@ -1291,6 +1312,7 @@ async fn verify_customer(
     .bind(admin.user_id)
     .execute(&mut *tx)
     .await?;
+    stages::snapshot(&mut tx, admin.org_id, path.customer_id).await?;
     sqlx::query(
         "UPDATE documents SET status = 'verified', updated_at = now() WHERE customer_id = $1",
     )
@@ -1724,9 +1746,12 @@ async fn hand_over(
     if done == 0 {
         return Err(registration_locked());
     }
+    let last = stages::for_customer(&mut tx, path.customer_id)
+        .await?
+        .count();
     sqlx::query("UPDATE customers SET stage_index = $2 WHERE id = $1")
         .bind(path.customer_id)
-        .bind(stages::COUNT)
+        .bind(last)
         .execute(&mut *tx)
         .await?;
     tx.commit().await?;

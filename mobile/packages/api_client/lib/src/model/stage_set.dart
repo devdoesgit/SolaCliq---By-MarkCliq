@@ -20,8 +20,9 @@ class StageSet {
   /// Returns a new [StageSet] instance.
   StageSet({required this.stageIndex});
 
+  /// 1 to the project's own count of stages; beyond it is 422.
   // minimum: 1
-  // maximum: 7
+  // maximum: 20
   @JsonKey(name: r'stage_index', required: true, includeIfNull: false)
   final int stageIndex;
 

@@ -18,30 +18,45 @@ part 'admin_stage.g.dart';
 )
 class AdminStage {
   /// Returns a new [AdminStage] instance.
-  AdminStage({required this.index, required this.count, required this.name});
+  AdminStage({
+    required this.index,
+
+    required this.count,
+
+    required this.name,
+
+    required this.olderList,
+  });
 
   @JsonKey(name: r'index', required: true, includeIfNull: false)
   final int index;
 
+  /// The project's own count of stages (its copy), 1 to 20.
   @JsonKey(name: r'count', required: true, includeIfNull: false)
   final int count;
 
+  /// The stage's name in the project's own copy.
   @JsonKey(name: r'name', required: true, includeIfNull: false)
   final String name;
+
+  /// The project's stages differ by name or order from the company's current list (F19).
+  @JsonKey(name: r'older_list', required: true, includeIfNull: false)
+  final bool olderList;
 
   bool operator ==(Object other) {
     return identical(this, other) ||
         other is AdminStage &&
             runtimeType == other.runtimeType &&
             equals(
-              [index, count, name],
-              [other.index, other.count, other.name],
+              [index, count, name, olderList],
+              [other.index, other.count, other.name, other.olderList],
             );
   }
 
   @override
   int get hashCode =>
-      runtimeType.hashCode ^ mapPropsToHashCode([index, count, name]);
+      runtimeType.hashCode ^
+      mapPropsToHashCode([index, count, name, olderList]);
 
   factory AdminStage.fromJson(Map<String, dynamic> json) =>
       _$AdminStageFromJson(json);

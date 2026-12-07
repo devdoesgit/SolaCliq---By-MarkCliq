@@ -222,6 +222,7 @@ pub async fn run(db: &PgPool, env: Environment) -> Result<(), SeedError> {
     installs(&mut tx).await?;
     attendance(&mut tx).await?;
     leads(&mut tx).await?;
+    project_stages(&mut tx).await?;
     tx.commit().await?;
     Ok(())
 }
@@ -1085,6 +1086,34 @@ async fn installs(tx: &mut PgConnection) -> Result<(), SeedError> {
 type SeedDay = (&'static str, i64, (u32, u32), Option<(u32, u32)>);
 
 /*
+    Every seeded project gets its copy of the standard 7 stages, as KYC
+    approval would make (F19)
+*/
+async fn project_stages(tx: &mut PgConnection) -> Result<(), SeedError> {
+    sqlx::query(
+        "INSERT INTO customer_stages (org_id, customer_id, position, name)
+         SELECT c.org_id, c.id, s.position, s.name
+         FROM customers c
+         CROSS JOIN unnest($1::text[]) WITH ORDINALITY AS s(name, position)
+         WHERE c.kyc_status = 'approved' OR c.stage_index IS NOT NULL
+         ON CONFLICT DO NOTHING",
+    )
+    .bind(crate::stages::DEFAULT.map(str::to_owned).to_vec())
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query(
+        "UPDATE customers c
+         SET stage_count = (SELECT count(*) FROM customer_stages cs WHERE cs.customer_id = c.id),
+             stages_version = coalesce(c.stages_version, 0)
+         WHERE (c.kyc_status = 'approved' OR c.stage_index IS NOT NULL)
+           AND EXISTS (SELECT 1 FROM customer_stages cs WHERE cs.customer_id = c.id)",
+    )
+    .execute(&mut *tx)
+    .await?;
+    Ok(())
+}
+
+/*
     Attendance (F17)
     --------------------------------------------------------------------
     - the company's days are cleared, so today always starts fresh for
@@ -1092,6 +1121,7 @@ type SeedDay = (&'static str, i64, (u32, u32), Option<(u32, u32)>);
     - then illustrative past days for the admin's views: Ravi and Aman
       worked yesterday; Ravi didn't end the day before (no check-out)
 */
+
 async fn attendance(tx: &mut PgConnection) -> Result<(), SeedError> {
     sqlx::query("DELETE FROM attendance_days WHERE org_id = $1")
         .bind(EXAMPLE_SOLAR)

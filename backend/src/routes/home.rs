@@ -137,14 +137,14 @@ pub enum TileIcon {
 }
 
 /*
-    The names under a customer's progress bar: the company's own first
-    and last stage (F19), never a fixed list
+    The names under a customer's progress bar: the first and last of
+    their stages (F19), never a fixed list
 */
-fn ends(stages: &Stages) -> Vec<String> {
-    vec![
-        stages.name_at(1).to_owned(),
-        stages.name_at(stages::COUNT).to_owned(),
-    ]
+fn ends(names: &[&str]) -> Vec<String> {
+    match (names.first(), names.last()) {
+        (Some(first), Some(last)) => vec![(*first).to_owned(), (*last).to_owned()],
+        _ => Vec::new(),
+    }
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -569,6 +569,8 @@ struct AgentCustomer {
     kyc_status: KycStatus,
     created_at: DateTime<Utc>,
     stage_index: Option<i32>,
+    // The project's own name for its stage (F19).
+    stage_name: Option<String>,
     commission: Option<i64>,
     commission_status: Option<CommissionStatus>,
     // The document sent back, while one is.
@@ -579,6 +581,8 @@ struct AgentCustomer {
 async fn agent_customers(conn: &mut PgConnection, user_id: Uuid) -> ApiResult<Vec<AgentCustomer>> {
     Ok(sqlx::query_as(
         "SELECT c.id, c.name, c.kyc_status, c.created_at, c.stage_index,
+                (SELECT cs.name FROM customer_stages cs
+                 WHERE cs.customer_id = c.id AND cs.position = c.stage_index) AS stage_name,
                 c.commission, c.commission_status,
                 (SELECT d.kind FROM documents d
                  WHERE d.customer_id = c.id AND d.status = 'needs_fix' LIMIT 1) AS fix_kind
@@ -621,7 +625,7 @@ fn customer_row(who: &Who, c: &AgentCustomer) -> HomeRow {
         ),
         KycStatus::Approved => (
             c.stage_index
-                .and_then(|i| who.stages.line(i))
+                .and_then(|i| stages::line(i, c.stage_name.as_deref(), &who.stages))
                 .unwrap_or_else(|| "Approved".into()),
             "Approved",
             HomeTone::Success,
@@ -773,7 +777,7 @@ async fn document_counts(conn: &mut PgConnection, user_id: Uuid) -> ApiResult<(i
 }
 
 /*
-    A customer's install: where it is (stage x of 7), the next visit and
+    A customer's install: where it is (stage x of its count), the next visit and
     the payment due, the install bar, then their documents and the next
     visit. Until the company sets the install up, the home says so
 */
@@ -907,7 +911,11 @@ fn customer(who: &Who, install: Option<&Install>, documents: (i64, i64)) -> Home
         unread_notifications: 0,
         eyebrow: "Your solar".into(),
         title: format!("{} kW · {}", trim_kw(i.system_kw), i.place),
-        headline: headline(&i.stage_index.to_string(), "of 7 stages", &headline_detail),
+        headline: headline(
+            &i.stage_index.to_string(),
+            &format!("of {} stages", i.stages.len()),
+            &headline_detail,
+        ),
         week: Vec::new(),
         energy: None,
         attendance: None,
@@ -916,7 +924,7 @@ fn customer(who: &Who, install: Option<&Install>, documents: (i64, i64)) -> Home
             label: "Install progress".into(),
             trailing: Some(who.org_name.clone()),
             segments,
-            stages: ends(&who.stages),
+            stages: ends(&i.stages.iter().map(|s| s.name.as_str()).collect::<Vec<_>>()),
             legend: false,
         }),
         list: HomeList { title: None, rows },
@@ -940,7 +948,11 @@ fn customer_waiting(who: &Who) -> HomeSummary {
         unread_notifications: 0,
         eyebrow: "Your solar".into(),
         title: who.org_name.clone(),
-        headline: headline("0", "of 7 stages", "Your install is being set up"),
+        headline: headline(
+            "0",
+            &format!("of {} stages", who.stages.count()),
+            "Your install is being set up",
+        ),
         week: Vec::new(),
         energy: None,
         attendance: None,
@@ -965,8 +977,14 @@ fn customer_waiting(who: &Who) -> HomeSummary {
         progress: Some(HomeProgress {
             label: "Install progress".into(),
             trailing: Some(who.org_name.clone()),
-            segments: (0..7).map(empty).collect(),
-            stages: ends(&who.stages),
+            segments: (0..who.stages.count()).map(empty).collect(),
+            stages: ends(
+                &who.stages
+                    .templates()
+                    .iter()
+                    .map(|t| t.name.as_str())
+                    .collect::<Vec<_>>(),
+            ),
             legend: false,
         }),
         list: HomeList {

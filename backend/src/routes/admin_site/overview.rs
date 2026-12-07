@@ -12,7 +12,7 @@ use serde::Serialize;
 use utoipa::ToSchema;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
-use super::ERRORS;
+use super::{ERRORS, place_on_list};
 use crate::{
     AppState,
     error::ApiResult,
@@ -51,6 +51,8 @@ pub struct AdminOverview {
     pub installs_running: i64,
     // Of those, how many at each stage, first to last.
     pub by_stage: Vec<i64>,
+    // Running projects at a stage the current list no longer has by that name (F19).
+    pub on_older_list: i64,
     pub collected_this_month: i64,
     // Asked for, or said paid and not confirmed.
     pub to_collect: i64,
@@ -80,13 +82,19 @@ async fn get_overview(
     let first = today - Days::new(7 * WEEKS - 1);
     let mut tx = admin.begin(&state.db).await?;
 
-    let staged: Vec<(i32, i64)> = sqlx::query_as(
-        "SELECT coalesce(c.stage_index, 1), count(*)
-         FROM customers c LEFT JOIN installs i ON i.customer_id = c.id
+    let names = stages::load(&mut tx).await?.names();
+    // Stage 0: at a stage the current list no longer has by that name.
+    let staged: Vec<(i32, i64)> = sqlx::query_as(concat!(
+        "SELECT ",
+        place_on_list!("$2"),
+        ", count(*)
+         FROM customers c
+         LEFT JOIN installs i ON i.customer_id = c.id
          WHERE c.org_id = $1 AND c.kyc_status = 'approved' AND i.handed_over_on IS NULL
-         GROUP BY 1",
-    )
+         GROUP BY 1"
+    ))
     .bind(org)
+    .bind(&names)
     .fetch_all(&mut *tx)
     .await?;
     let (collected, to_collect): (i64, i64) = sqlx::query_as(
@@ -121,6 +129,7 @@ async fn get_overview(
     .bind(month)
     .fetch_one(&mut *tx)
     .await?;
+    let count = names.len() as i32;
     tx.commit().await?;
 
     let count_at = |rows: &[(i32, i64)], at: i32| -> i64 {
@@ -129,9 +138,8 @@ async fn get_overview(
     Ok(Json(AdminOverview {
         today,
         installs_running: staged.iter().map(|r| r.1).sum(),
-        by_stage: (1..=stages::COUNT)
-            .map(|stage| count_at(&staged, stage))
-            .collect(),
+        by_stage: (1..=count).map(|stage| count_at(&staged, stage)).collect(),
+        on_older_list: count_at(&staged, 0),
         collected_this_month: collected,
         to_collect,
         finished_by_week: (0..WEEKS)

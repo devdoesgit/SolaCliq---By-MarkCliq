@@ -37,7 +37,7 @@ Status: `planned` → `spec` (spec written, under review) → `building` →
 | F16 | Agreeing to the terms | built 2026-11-20: backend, app, website pages; checked on the emulator (`features/F16-terms-consent.md`) |
 | F17 | Attendance | built: backend and app done 2026-11-22 (offline tap checked on the emulator against the real API); website pages built 2026-11-22 (W6) (`features/F17-attendance.md`) |
 | F18 | Account deletion, KYC retention, notices | built 2026-11-22; retention off until switched on; defaults to confirm (`features/F18-data-rights.md`) |
-| F19 | Stage templates per company | built 2026-11-23: backend, website editor, New task fills from it, app shows the company's names (`features/F19-stage-templates.md`) |
+| F19 | Stage templates per company | built 2026-11-23: backend, website editor, New task fills from it, app shows the company's names. 2026-12-07: 1 to 20 stages per company, each project keeps its own copy; backend and website built and tested, not yet released (`features/F19-stage-templates.md`) |
 | F20 | Landing-page leads | built 2026-11-23: lead key and intake, website Leads, agents' leads in the app (`features/F20-leads.md`) |
 | F21 | Editing a team member | built 2026-11-23: role and pay type, resend invite; people keep editing their own details (`features/F21-team-edit.md`) |
 | F22 | MarkCliq's company review (website) | built 2026-11-25: Companies list by status, a company's page, approve, reject with a reason, suspend, restore (`features/F22-platform-companies.md`) |
@@ -67,7 +67,7 @@ Status: `planned` → `spec` (spec written, under review) → `building` →
 | F15 | Logo upload kind, set and remove, link in `/me` | Logo in the home header and workspace list | Logo upload in settings |
 | F16 | Agreements table, `terms_version`, `/me/terms` | Tick on sign-up and registration, "Before you start" screen | Public terms and privacy pages |
 | F17 | Attendance days, start and end of day | "Start day" and "End day" on Home | Today and month views, CSV |
-| F19 | `org_stages`, `/stages`, names everywhere | The company's stage names | Stage templates in Settings; New task fills from them |
+| F19 | `org_stages`, `customer_stages`, `/stages`, names everywhere | The project's own stage names and count | Stages in Settings (1 to 20); New task fills from the project's copy |
 | F20 | `leads`, lead key, `POST /leads` | "Leads for you" on Customers, lead page | Leads, lead page, key in Settings |
 | F21 | `PATCH` member, resend invite | New role's home on next load | Role and pay on the member page, Resend invite |
 | F24 | — | Stamp and EXIF on proof photos (address from the phone) | — (photos show the stamp) |

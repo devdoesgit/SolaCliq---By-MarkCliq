@@ -35,14 +35,29 @@ export function useAgents(orgId: string) {
   return useEveryMember(orgId, 'agent');
 }
 
-/** The company's 7 stages, with what a new task at each asks for (F19). */
-export function useStages(orgId: string) {
+/** The company's current list of stages and its version (F19). */
+export function useStageList(orgId: string) {
   return useQuery({
     queryKey: ['org', orgId, 'stages'],
+    queryFn: ({ signal }) =>
+      unwrap(api.GET('/orgs/{org_id}/stages', { params: { path: { org_id: orgId } }, signal })),
+  });
+}
+
+/**
+ * A project's own stages: the copy it started with (F19). Before KYC
+ * approval, the company's current list.
+ */
+export function useCustomerStages(orgId: string, customerId: string) {
+  return useQuery({
+    queryKey: ['org', orgId, 'customer', customerId, 'stages'],
     queryFn: async ({ signal }) =>
       (
         await unwrap(
-          api.GET('/orgs/{org_id}/stages', { params: { path: { org_id: orgId } }, signal }),
+          api.GET('/orgs/{org_id}/admin/customers/{customer_id}/stages', {
+            params: { path: { org_id: orgId, customer_id: customerId } },
+            signal,
+          }),
         )
       ).stages,
   });

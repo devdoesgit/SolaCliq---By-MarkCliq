@@ -15,8 +15,9 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
 use super::{
-    AdminFile, AdminStage, ERRORS,
+    AdminFile, AdminStage, ERRORS, ProjectStage,
     money::{self, AdminCommission, AdminPayment},
+    place_on_list, project_stage,
 };
 use crate::{
     AppState,
@@ -47,7 +48,10 @@ pub struct CustomerQuery {
     // In the name, phone, email, reference or consumer number.
     q: Option<String>,
     kyc_status: Option<KycStatus>,
+    // 1 to 20: projects at the stage of that name on the current list.
     stage: Option<i32>,
+    // True: projects at a stage the current list no longer has by that name.
+    older_stages: Option<bool>,
     cursor: Option<String>,
     limit: Option<i64>,
 }
@@ -99,6 +103,8 @@ struct SummaryRow {
     system_kw: Option<f64>,
     kyc_status: KycStatus,
     stage_index: Option<i32>,
+    #[sqlx(flatten)]
+    project: ProjectStage,
     agent_name: Option<String>,
     advance_status: Option<PaymentStatus>,
     commission_amount: Option<i64>,
@@ -108,7 +114,7 @@ struct SummaryRow {
 fn summary(r: SummaryRow, stages: &Stages) -> AdminCustomerSummary {
     AdminCustomerSummary {
         stage: (r.kyc_status == KycStatus::Approved)
-            .then(|| AdminStage::at(r.stage_index.unwrap_or(1), stages)),
+            .then(|| AdminStage::at(r.stage_index.unwrap_or(1), &r.project, stages)),
         id: r.id,
         reference: r.reference,
         name: r.name,
@@ -231,16 +237,20 @@ pub struct PriceSet {
 }
 
 macro_rules! select_summary {
-    ($rest:literal) => {
+    ($($rest:tt)+) => {
         concat!(
             "SELECT c.id, c.reference, c.name, c.phone, coalesce(c.city, c.address) AS place,
-                    c.system_kw, c.kyc_status, c.stage_index, a.name AS agent_name, c.created_at,
+                    c.system_kw, c.kyc_status, c.stage_index, ",
+            project_stage!("coalesce(c.stage_index, 1)"),
+            ",
+                    a.name AS agent_name, c.created_at,
                     c.commission AS commission_amount,
                     (SELECT p.status FROM install_payments p
                      JOIN installs i ON i.id = p.install_id
                      WHERE i.customer_id = c.id AND p.position = 0) AS advance_status
-             FROM customers c LEFT JOIN users a ON a.id = c.registered_by ",
-            $rest
+             FROM customers c JOIN orgs o ON o.id = c.org_id
+             LEFT JOIN users a ON a.id = c.registered_by ",
+            $($rest)+
         )
     };
 }
@@ -269,11 +279,23 @@ async fn list_customers(
     let page = Page::new(q.cursor.as_deref(), q.limit)?;
     let search = q.q.as_deref().map(str::trim).filter(|s| !s.is_empty());
     let mut tx = admin.begin(&state.db).await?;
+    let stages = stages::load(&mut tx).await?;
+    let names = stages.names();
     let mut rows: Vec<SummaryRow> = sqlx::query_as(select_summary!(
         "WHERE c.org_id = $1
            AND ($3::kyc_status IS NULL OR c.kyc_status = $3)
            AND ($4::int IS NULL
-                OR (c.kyc_status = 'approved' AND coalesce(c.stage_index, 1) = $4))
+                OR (c.kyc_status = 'approved' AND ",
+        place_on_list!("$9"),
+        " = $4
+                    AND NOT EXISTS (SELECT 1 FROM installs i
+                                    WHERE i.customer_id = c.id AND i.handed_over_on IS NOT NULL)))
+           AND ($8::boolean IS NULL
+                OR (c.kyc_status = 'approved' AND (",
+        place_on_list!("$9"),
+        " = 0) = $8
+                    AND NOT EXISTS (SELECT 1 FROM installs i
+                                    WHERE i.customer_id = c.id AND i.handed_over_on IS NOT NULL)))
            AND ($5::text IS NULL
                 OR strpos(lower(concat_ws(chr(10), c.name, c.phone, c.email, c.reference,
                                           c.consumer_number)), lower($5)) > 0)
@@ -287,9 +309,10 @@ async fn list_customers(
     .bind(search)
     .bind(page.after_time())
     .bind(page.after_id())
+    .bind(q.older_stages)
+    .bind(&names)
     .fetch_all(&mut *tx)
     .await?;
-    let stages = stages::load(&mut tx).await?;
     tx.commit().await?;
 
     let info = page.finish(&mut rows, |r| Cursor {
@@ -445,10 +468,6 @@ async fn set_stage(
     ApiPath(path): ApiPath<CustomerPath>,
     ApiJson(req): ApiJson<StageSet>,
 ) -> ApiResult<Json<Done>> {
-    let count = stages::COUNT;
-    if !(1..=count).contains(&req.stage_index) {
-        return Err(ApiError::validation(Vec::new()).field("stage_index", format!("1 to {count}.")));
-    }
     let mut tx = admin.begin(&state.db).await?;
     let status: KycStatus = sqlx::query_scalar(
         "SELECT kyc_status FROM customers WHERE org_id = $1 AND id = $2 FOR UPDATE",
@@ -469,6 +488,12 @@ async fn set_stage(
     .await?;
     if status != KycStatus::Approved || handed_over {
         return Err(registration_locked());
+    }
+    let count = stages::for_customer(&mut tx, path.customer_id)
+        .await?
+        .count();
+    if !(1..=count).contains(&req.stage_index) {
+        return Err(ApiError::validation(Vec::new()).field("stage_index", format!("1 to {count}.")));
     }
     sqlx::query("UPDATE customers SET stage_index = $3 WHERE org_id = $1 AND id = $2")
         .bind(admin.org_id)

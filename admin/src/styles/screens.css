@@ -907,11 +907,17 @@ a.stat:hover {
     height: 100%;
   }
 
-  /* Spread over the whole panel. */
+  /* Spread over the whole panel; a long list (up to 20 stages, F19)
+     scrolls inside it rather than past the screen. */
+  .dash-stages {
+    min-height: 0;
+  }
+
   .dash-stages .stages {
     flex: 1;
     min-height: 0;
     justify-content: space-evenly;
+    overflow-y: auto;
   }
 
   .dash-stages .stages-row {
@@ -1325,6 +1331,16 @@ a.stat:hover {
 
 .stages-fill.phase-late {
   fill: var(--success-dot);
+}
+
+/* Projects on an older list of stages (F19): counted apart, in grey. */
+.stages-step.phase-older {
+  box-shadow: inset 0 0 0 var(--hairline) var(--line);
+  color: var(--muted);
+}
+
+.stages-fill.phase-older {
+  fill: color-mix(in srgb, var(--muted) 45%, var(--surface));
 }
 
 /* Toolbar and filters */
@@ -2172,6 +2188,11 @@ a.stat:hover {
 
 .stage-form .card-head {
   flex-wrap: wrap;
+}
+
+/* Remove sits apart from the moves: it drops the stage from the list. */
+.stage-moves .stage-remove {
+  margin-left: auto;
 }
 
 .stages-card > .sc-btn {

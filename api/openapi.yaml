@@ -60,7 +60,7 @@ tags:
   - name: attendance
     description: Installers and salaried sales marking their working day (F17).
   - name: stages
-    description: Each company's 7 install stages and their templates (F19).
+    description: Each company's install stages (1 to 20) and their templates (F19).
   - name: leads
     description: Landing-page leads sent to a company, tracked and assigned (F20).
 
@@ -3259,8 +3259,14 @@ paths:
             $ref: "#/components/schemas/KycStatus"
         - name: stage
           in: query
+          description: Projects at the stage of this number's name on the current list (as `by_stage` counts them).
           schema:
-            {type: integer, minimum: 1, maximum: 7}
+            {type: integer, minimum: 1, maximum: 20}
+        - name: older_stages
+          in: query
+          description: True for projects at a stage the current list no longer has by that name.
+          schema:
+            {type: boolean}
         - name: cursor
           in: query
           description: The previous page's `next_cursor`.
@@ -3641,11 +3647,14 @@ paths:
       - $ref: "#/components/parameters/OrgId"
     get:
       operationId: listStages
-      summary: The company's 7 install stages
+      summary: The company's install stages
       description: |
-        Any member. In order, with each stage's template: what a new task
-        at that stage asks for. A stage the company hasn't changed has the
-        standard name and an empty template.
+        Any member. The company's current list, 1 to 20 stages in order,
+        with each stage's template: what a new task at that stage asks
+        for, and the list new projects get. A company that hasn't changed
+        them has the 7 standard stages with empty templates. A running
+        project keeps the stages it started with
+        (`/admin/customers/{customer_id}/stages`).
       tags: [stages]
       responses:
         "200":
@@ -3659,22 +3668,91 @@ paths:
         "403":
           $ref: "#/components/responses/Problem"
 
+  /orgs/{org_id}/admin/stages:
+    parameters:
+      - $ref: "#/components/parameters/OrgId"
+    put:
+      operationId: adminSetStages
+      summary: Replace the company's list of stages
+      description: |
+        Company admins only. The whole list, 1 to 20 stages in order:
+        rename, add, remove and reorder in one save. Send the `version`
+        the list was read at; 409 `stages.changed` if it was saved since.
+        Blank checklist and photo items are dropped and repeats kept
+        once. Only projects started afterwards get the new list: running
+        projects and tasks already made keep theirs.
+      tags: [stages]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StageListSet"
+      responses:
+        "200":
+          description: The new list.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StageList"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+
+  /orgs/{org_id}/admin/customers/{customer_id}/stages:
+    parameters:
+      - $ref: "#/components/parameters/OrgId"
+      - name: customer_id
+        in: path
+        required: true
+        schema:
+          {type: string, format: uuid}
+    get:
+      operationId: adminCustomerStages
+      summary: A project's own stages
+      description: |
+        Company admins only. The stages this customer's project started
+        with (its copy of the company's list), for a new task. Before the
+        project starts (KYC not yet approved): the company's current
+        list. Used by the customer page's tracker, Move stage and New
+        task. `version` is 0: a project's copy never changes.
+      tags: [stages]
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StageList"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+
   /orgs/{org_id}/admin/stages/{index}:
     parameters:
       - $ref: "#/components/parameters/OrgId"
       - name: index
         in: path
         required: true
-        description: The stage, from 1 to 7.
+        description: The stage, from 1 to the company's count (at most 20).
         schema:
-          {type: integer, minimum: 1, maximum: 7}
+          {type: integer, minimum: 1, maximum: 20}
     put:
       operationId: adminSetStage
-      summary: Change one stage's name and template
+      summary: Retired, reload the stages
+      deprecated: true
       description: |
-        Company admins only. Replaces the name, checklist and photos.
-        Blank items are dropped and repeats kept once. Tasks already made
-        keep what they were made with.
+        Retired 2026-12-07: with reordering, a position no longer names
+        the same stage. Always 409 `stages.reload`; the website reloads
+        and saves with `PUT /admin/stages`.
       tags: [stages]
       requestBody:
         required: true
@@ -3684,7 +3762,7 @@ paths:
               $ref: "#/components/schemas/StageTemplateSet"
       responses:
         "200":
-          description: All 7 stages, after the change.
+          description: The whole list, after the change.
           content:
             application/json:
               schema:
@@ -6419,7 +6497,7 @@ components:
 
     AdminStage:
       type: object
-      required: [index, count, name]
+      required: [index, count, name, older_list]
       properties:
         index:
           type: integer
@@ -6427,12 +6505,17 @@ components:
         count:
           type: integer
           format: int32
+          description: The project's own count of stages (its copy), 1 to 20.
         name:
           type: string
+          description: The stage's name in the project's own copy.
+        older_list:
+          type: boolean
+          description: The project's stages differ by name or order from the company's current list (F19).
 
     AdminOverview:
       type: object
-      required: [today, installs_running, by_stage, collected_this_month, to_collect, finished_by_week, commissions]
+      required: [today, installs_running, by_stage, on_older_list, collected_this_month, to_collect, finished_by_week, commissions]
       properties:
         today:
           type: string
@@ -6443,10 +6526,17 @@ components:
           description: Verified and not handed over.
         by_stage:
           type: array
-          description: Of those, how many at each stage, first to last.
+          description: |
+            Of those, how many at each stage of the company's current list,
+            first to last: a project counts under the first stage with the
+            same name as its own stage.
           items:
             type: integer
             format: int64
+        on_older_list:
+          type: integer
+          format: int64
+          description: Running projects at a stage the current list no longer has by that name (removed or renamed), not in `by_stage`.
         collected_this_month:
           $ref: "#/components/schemas/Money"
         to_collect:
@@ -6708,7 +6798,8 @@ components:
           type: integer
           format: int32
           minimum: 1
-          maximum: 7
+          maximum: 20
+          description: 1 to the project's own count of stages; beyond it is 422.
 
     PriceSet:
       type: object
@@ -6906,7 +6997,7 @@ components:
           type: array
           items:
             type: string
-          description: The install stages, in order.
+          description: The company's current install stages, in order.
 
     Stage:
       type: object
@@ -6915,7 +7006,7 @@ components:
         index:
           type: integer
           minimum: 1
-          maximum: 7
+          maximum: 20
         name:
           type: string
         checklist:
@@ -6931,13 +7022,37 @@ components:
 
     StageList:
       type: object
-      required: [stages]
+      required: [stages, version]
       properties:
         stages:
           type: array
+          minItems: 1
+          maxItems: 20
           items:
             $ref: "#/components/schemas/Stage"
-          description: All 7, in order.
+          description: 1 to 20, in order.
+        version:
+          type: integer
+          minimum: 0
+          description: |
+            The company's list: raised by each save, sent back with
+            `PUT /admin/stages`. A project's own stages: always 0.
+
+    StageListSet:
+      type: object
+      required: [stages, version]
+      properties:
+        stages:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/StageTemplateSet"
+          description: The whole list, in order.
+        version:
+          type: integer
+          minimum: 0
+          description: The `version` of the list this was edited from.
 
     StageTemplateSet:
       type: object

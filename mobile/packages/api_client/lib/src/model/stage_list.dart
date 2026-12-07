@@ -19,21 +19,27 @@ part 'stage_list.g.dart';
 )
 class StageList {
   /// Returns a new [StageList] instance.
-  StageList({required this.stages});
+  StageList({required this.stages, required this.version});
 
-  /// All 7, in order.
+  /// 1 to 20, in order.
   @JsonKey(name: r'stages', required: true, includeIfNull: false)
   final List<Stage> stages;
+
+  /// The company's list: raised by each save, sent back with `PUT /admin/stages`. A project's own stages: always 0.
+  // minimum: 0
+  @JsonKey(name: r'version', required: true, includeIfNull: false)
+  final int version;
 
   bool operator ==(Object other) {
     return identical(this, other) ||
         other is StageList &&
             runtimeType == other.runtimeType &&
-            equals([stages], [other.stages]);
+            equals([stages, version], [other.stages, other.version]);
   }
 
   @override
-  int get hashCode => runtimeType.hashCode ^ mapPropsToHashCode([stages]);
+  int get hashCode =>
+      runtimeType.hashCode ^ mapPropsToHashCode([stages, version]);
 
   factory StageList.fromJson(Map<String, dynamic> json) =>
       _$StageListFromJson(json);

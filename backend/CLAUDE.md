@@ -75,9 +75,11 @@ The production image and CI install them.
   `stages` (F19), `leads` (F20, with the public `POST /leads`),
   `quotations/` (F25: routes, and `pdf.rs` with `render.py` for the
   PDF); merged in `routes/mod.rs`.
-- `src/stages.rs`: a company's 7 stage names and templates
-  (`stages::load` reads the scope's company); use it wherever a stage
-  is named, never a fixed list.
+- `src/stages.rs`: a company's list of 1 to 20 stages (`stages::load`
+  reads the scope's company) and each project's own copy, taken at KYC
+  approval (`stages::snapshot`, read with `stages::for_customer`). A
+  project's stage is always named and counted from its copy; use these
+  wherever a stage is named, never a fixed list or count.
 - `src/origin.rs`: cross-site writes refused. `src/signup.rs`: code-first
   sign-up. `src/account.rs`: account deletion. `src/retention.rs`: KYC
   retention (F18).

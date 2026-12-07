@@ -13,7 +13,7 @@ use utoipa::{IntoParams, ToSchema};
 use utoipa_axum::{router::OpenApiRouter, routes};
 use uuid::Uuid;
 
-use super::{AdminFile, AdminStage, ERRORS};
+use super::{AdminFile, AdminStage, ERRORS, ProjectStage, project_stage};
 use crate::{
     AppState,
     error::{ApiError, ApiResult},
@@ -115,6 +115,8 @@ struct SummaryRow {
     due_at: DateTime<Utc>,
     status_at: DateTime<Utc>,
     stage_index: i32,
+    #[sqlx(flatten)]
+    project: ProjectStage,
     customer_id: Uuid,
     customer_name: String,
     place: String,
@@ -128,7 +130,7 @@ struct SummaryRow {
 
 fn summary(r: SummaryRow, stages: &Stages) -> AdminTaskSummary {
     AdminTaskSummary {
-        stage: AdminStage::at(r.stage_index, stages),
+        stage: AdminStage::at(r.stage_index, &r.project, stages),
         id: r.id,
         reference: r.reference,
         title: r.title,
@@ -229,7 +231,8 @@ struct SlotRow {
 macro_rules! select_summary {
     ($rest:literal) => {
         concat!(
-            "SELECT t.id, t.reference, t.title, t.status, t.due_at, t.status_at, t.stage_index,
+            "SELECT t.id, t.reference, t.title, t.status, t.due_at, t.status_at, t.stage_index, ",
+                    project_stage!("t.stage_index"), ",
                     c.id AS customer_id, c.name AS customer_name,
                     coalesce(c.city, c.address) AS place, c.system_kw,
                     t.assignee_id, w.name AS assignee_name,
@@ -241,6 +244,7 @@ macro_rules! select_summary {
                     t.created_at
              FROM tasks t
              JOIN customers c ON c.id = t.customer_id
+             JOIN orgs o ON o.id = c.org_id
              JOIN users w ON w.id = t.assignee_id ",
             $rest
         )

@@ -194,14 +194,17 @@ function phase(i: number, n: number) {
 /** How many projects stand at each stage; each opens those projects. */
 export function StageList({
   counts,
+  older = 0,
   names,
   to,
 }: {
   counts: number[];
+  /** Projects at a stage the current list no longer has by name (F19). */
+  older?: number;
   names?: string[];
   to: (path: string) => string;
 }) {
-  const most = Math.max(1, ...counts);
+  const most = Math.max(1, older, ...counts);
   return (
     <ol className="stages">
       {counts.map((count, i) => {
@@ -230,6 +233,31 @@ export function StageList({
           </li>
         );
       })}
+      {older > 0 && (
+        <li>
+          <Link className="stages-row" to={to('projects?stage=older')}>
+            <span className="stages-step phase-older" aria-hidden="true">
+              ⋯
+            </span>
+            <span className="stages-name" title="Projects at a stage that was renamed or removed">
+              Renamed or removed
+            </span>
+            <span className="stages-count">
+              {older}
+              <span className="visually-hidden"> {older === 1 ? 'project' : 'projects'}</span>
+            </span>
+            <svg className="stages-track" height="8" aria-hidden="true">
+              <rect className="track" width="100%" height="8" rx="4" />
+              <rect
+                className="stages-fill phase-older"
+                width={`${Math.max(4, (older / most) * 100)}%`}
+                height="8"
+                rx="4"
+              />
+            </svg>
+          </Link>
+        </li>
+      )}
     </ol>
   );
 }

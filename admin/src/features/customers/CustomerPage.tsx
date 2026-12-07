@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useParams } from 'react-router';
 import { api } from '../../api/client';
 import { unwrap } from '../../api/problem';
 import type { Customer, TaskSummary } from '../../api/types';
-import { FILE_LINKS_MS, usePages, useSettings } from '../../app/data';
+import { FILE_LINKS_MS, useCustomerStages, usePages } from '../../app/data';
 import { useOrg } from '../../app/org';
 import {
   Amount,
@@ -403,7 +403,7 @@ function Details({ customer: c }: { customer: Customer }) {
 
 function Install({ customer: c }: { customer: Customer }) {
   const { orgId } = useOrg();
-  const settings = useSettings(orgId);
+  const own = useCustomerStages(orgId, c.id);
   const { stage, price } = c;
   if (!stage) return null;
   const handedOver = c.handed_over_on !== undefined;
@@ -441,11 +441,16 @@ function Install({ customer: c }: { customer: Customer }) {
       }
     >
       <StageBar index={stage.index} count={stage.count} finished={handedOver} />
-      {settings.data && (
+      {stage.older_list && (
+        <p className="cell-sub">
+          On an older list of stages: this project keeps the stages it started with.
+        </p>
+      )}
+      {own.data && (
         <ol className="stage-names">
-          {settings.data.stages.map((name, i) => (
+          {own.data.map(({ name }, i) => (
             <li
-              key={name}
+              key={i}
               className={i + 1 === stage.index && !handedOver ? 'stage-name-now' : undefined}
               aria-current={i + 1 === stage.index && !handedOver ? 'step' : undefined}
             >

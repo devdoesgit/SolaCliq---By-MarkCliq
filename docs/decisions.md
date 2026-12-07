@@ -1127,3 +1127,30 @@ Change a decision by adding a new line, not by editing an old one.
   and an Assigned / Unassigned filter, `?assigned=` on the API). Noted in
   `docs/features/F20-leads.md`. Committed with quotations: they share
   the contract, the generated clients and the lead page.
+- **Each company has 1 to 20 install stages (owner, 2026-12-07, F19).**
+  A vendor asked for its own number ("org2 might have 7/10"); the owner
+  capped it at 20, minimum 1. Admins rename, add, remove and reorder at
+  any time. This replaces "always 7" from 2026-11-23.
+- **A project keeps the stages it started with (owner, 2026-12-07,
+  "2.a sounds good").** The company's list is copied to a project when
+  its KYC is approved; later changes reach only new projects. So
+  nothing needs blocking: a removed or moved stage changes nothing for
+  projects already on it, and the owner's first idea (allow changes
+  only once dependent projects are complete) isn't needed, which would
+  have left a busy vendor never able to change. Payments and commissions
+  don't use stage numbers (checked in the code), so they don't change.
+- **Stage review fixes (owner's review, 2026-12-07, F19).** The old
+  one-stage save is retired (409 `stages.reload`): after a reorder, a
+  position can name a different stage. The project's copy lives on the
+  customer (`customer_stages`, `customers.stage_count`), the one source
+  every screen reads, and is backfilled for every approved customer,
+  with or without an install. The overview and Projects board count by
+  stage only projects on the company's current list; older lists form
+  their own group, with the same rule for counts and drill-down. Leads,
+  quotations, payments and commissions are untouched, and their tests
+  must pass unchanged before release.
+- **The overview counts projects by stage name (2026-12-07, F19).** A
+  project counts under the current stage with the same name as its own;
+  only a removed or renamed stage puts it in a separate row. The first
+  rule (only projects on the current list version) emptied the whole
+  board after any save, even one rename; the owner saw it as wrong.

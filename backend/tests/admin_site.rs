@@ -374,7 +374,7 @@ async fn a_registration_shows_its_files_and_then_its_money(db: PgPool) {
     );
     assert_eq!(
         after["stage"],
-        json!({"index": 1, "count": 7, "name": "Site survey"})
+        json!({"index": 1, "count": 7, "name": "Site survey", "older_list": false})
     );
     let plan: Vec<&str> = after["payments"]
         .as_array()
@@ -1390,4 +1390,293 @@ async fn lists_carry_what_the_board_and_tables_show(db: PgPool) {
 
     let team = read(&db, &co, "members?role=agent").await;
     assert_eq!(team["items"][0]["customers"], 2);
+}
+
+/*
+    F19, 2026-12-07: a company's list of 1 to 20 stages, and each
+    project keeping the copy it started with
+*/
+
+async fn save_stages(db: &PgPool, co: &Co, names: &[&str], version: i64) {
+    let list: Vec<Value> = names
+        .iter()
+        .map(|n| json!({"name": n, "checklist": [], "photos": []}))
+        .collect();
+    let body = json!({"stages": list, "version": version});
+    let res = act(db, co, "PUT", "admin/stages", Some(body)).await;
+    assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+}
+
+fn steps(n: usize) -> Vec<String> {
+    (1..=n).map(|i| format!("Step {i}")).collect()
+}
+
+#[sqlx::test]
+async fn a_project_keeps_the_stages_it_started_with(db: PgPool) {
+    let co = company(&db, "a").await;
+    let old = verified(&db, &co, "Asha", "9814000001").await;
+
+    // The company reorders and grows its list to 10.
+    let mut ten = steps(10);
+    ten[0] = "Structure".into();
+    ten[1] = "Site survey".into();
+    save_stages(
+        &db,
+        &co,
+        &ten.iter().map(String::as_str).collect::<Vec<_>>(),
+        0,
+    )
+    .await;
+    let new = verified(&db, &co, "Bal", "9814000002").await;
+
+    // Asha's project keeps its 7, in their old order.
+    let own = read(&db, &co, &format!("admin/customers/{old}/stages")).await;
+    assert_eq!(own["stages"].as_array().unwrap().len(), 7);
+    assert_eq!(own["stages"][1]["name"], "Structure");
+    assert_eq!(own["version"], 0);
+    let asha = read(&db, &co, &format!("admin/customers/{old}")).await;
+    assert_eq!(
+        asha["stage"],
+        json!({"index": 1, "count": 7, "name": "Site survey", "older_list": true})
+    );
+    let bal = read(&db, &co, &format!("admin/customers/{new}")).await;
+    assert_eq!(
+        bal["stage"],
+        json!({"index": 1, "count": 10, "name": "Structure", "older_list": false})
+    );
+    let own = read(&db, &co, &format!("admin/customers/{new}/stages")).await;
+    assert_eq!(own["stages"].as_array().unwrap().len(), 10);
+
+    // A task and Move stage go up to each project's own count.
+    let task = |customer: Uuid, stage: i32| {
+        json!({"customer_id": customer, "title": "Visit", "stage_index": stage,
+               "assignee_id": co.ravi_id, "due_at": Utc::now() + Duration::days(1)})
+    };
+    for (customer, stage, status) in [
+        (old, 8, StatusCode::UNPROCESSABLE_ENTITY),
+        (old, 7, StatusCode::CREATED),
+        (new, 11, StatusCode::UNPROCESSABLE_ENTITY),
+        (new, 10, StatusCode::CREATED),
+    ] {
+        let res = call_with(
+            &db,
+            "POST",
+            &format!("/api/v1/orgs/{}/tasks", co.org),
+            &co.admin,
+            Some(task(customer, stage)),
+            &[("idempotency-key", &Uuid::now_v7().to_string())],
+        )
+        .await;
+        assert_eq!(res.status, status, "{stage}: {}", res.body);
+        if status != StatusCode::CREATED {
+            assert_eq!(res.body["errors"][0]["field"], "stage_index");
+        }
+    }
+    for (customer, stage, status) in [
+        (old, 8, StatusCode::UNPROCESSABLE_ENTITY),
+        (new, 10, StatusCode::OK),
+    ] {
+        let path = format!("admin/customers/{customer}/stage");
+        let res = act(&db, &co, "PUT", &path, Some(json!({"stage_index": stage}))).await;
+        assert_eq!(res.status, status, "{}", res.body);
+    }
+
+    // The overview counts each project under the current stage of the same
+    // name: Asha's "Site survey" is now stage 2; Bal is at Step 10.
+    let o = read(&db, &co, "admin/overview").await;
+    assert_eq!(o["installs_running"], 2);
+    assert_eq!(o["by_stage"].as_array().unwrap().len(), 10);
+    assert_eq!(o["by_stage"][1], 1);
+    assert_eq!(o["by_stage"][9], 1);
+    assert_eq!(o["by_stage"][0], 0);
+    assert_eq!(o["on_older_list"], 0);
+    // The board's filters follow the same rule.
+    let (new_id, old_id) = (new.to_string(), old.to_string());
+    assert_eq!(
+        ids(&read(&db, &co, "admin/customers?stage=10").await),
+        [new_id]
+    );
+    assert_eq!(
+        ids(&read(&db, &co, "admin/customers?stage=2").await),
+        std::slice::from_ref(&old_id)
+    );
+    assert!(ids(&read(&db, &co, "admin/customers?stage=1").await).is_empty());
+    assert!(ids(&read(&db, &co, "admin/customers?older_stages=true").await).is_empty());
+
+    // "Site survey" renamed: Asha's stage is no longer on the list by name.
+    let mut renamed = ten.clone();
+    renamed[1] = "Survey".into();
+    save_stages(
+        &db,
+        &co,
+        &renamed.iter().map(String::as_str).collect::<Vec<_>>(),
+        1,
+    )
+    .await;
+    let o = read(&db, &co, "admin/overview").await;
+    assert_eq!(o["on_older_list"], 1);
+    assert_eq!(o["by_stage"][1], 0);
+    assert_eq!(o["by_stage"][9], 1);
+    assert_eq!(
+        ids(&read(&db, &co, "admin/customers?older_stages=true").await),
+        [old_id]
+    );
+    assert!(ids(&read(&db, &co, "admin/customers?stage=2").await).is_empty());
+}
+
+#[sqlx::test]
+async fn the_last_stage_is_the_projects_own_last(db: PgPool) {
+    for n in [1, 20] {
+        let co = company(&db, &format!("n{n}")).await;
+        let names = steps(n);
+        save_stages(
+            &db,
+            &co,
+            &names.iter().map(String::as_str).collect::<Vec<_>>(),
+            0,
+        )
+        .await;
+        let id = verified(&db, &co, "Asha", &format!("98140{n:05}")).await;
+        sqlx::query("UPDATE customers SET stage_index = $2 WHERE id = $1")
+            .bind(id)
+            .bind(n as i32)
+            .execute(&db)
+            .await
+            .unwrap();
+
+        // Approving a task at the last stage keeps the project there.
+        let t = task_at(&db, &co, id, n as i32).await;
+        sqlx::query("UPDATE tasks SET status = 'submitted', submitted_at = now() WHERE id = $1")
+            .bind(t)
+            .execute(&db)
+            .await
+            .unwrap();
+        let res = act(&db, &co, "POST", &format!("tasks/{t}/approve"), None).await;
+        assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+        let now = read(&db, &co, &format!("admin/customers/{id}")).await;
+        assert_eq!(now["stage"]["index"], n);
+        assert_eq!(now["stage"]["count"], n);
+
+        let res = act(&db, &co, "POST", &format!("customers/{id}/handover"), None).await;
+        assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+        let done = read(&db, &co, &format!("admin/customers/{id}")).await;
+        assert_eq!(done["stage"]["index"], n);
+    }
+}
+
+async fn task_at(db: &PgPool, co: &Co, customer: Uuid, stage: i32) -> Uuid {
+    let res = call_with(
+        db,
+        "POST",
+        &format!("/api/v1/orgs/{}/tasks", co.org),
+        &co.admin,
+        Some(
+            json!({"customer_id": customer, "title": "Visit", "stage_index": stage,
+                    "assignee_id": co.ravi_id, "due_at": Utc::now() + Duration::days(1)}),
+        ),
+        &[("idempotency-key", &Uuid::now_v7().to_string())],
+    )
+    .await;
+    assert_eq!(res.status, StatusCode::CREATED, "{}", res.body);
+    res.body["id"].as_str().unwrap().parse().unwrap()
+}
+
+#[sqlx::test]
+async fn only_a_name_or_order_change_puts_a_project_apart(db: PgPool) {
+    let co = company(&db, "a").await;
+    let running = verified(&db, &co, "Asha", "9814000001").await;
+    let done = verified(&db, &co, "Bal", "9814000002").await;
+    act(
+        &db,
+        &co,
+        "POST",
+        &format!("customers/{done}/handover"),
+        None,
+    )
+    .await;
+
+    // Same names, a checklist added: nothing is apart.
+    let standard = [
+        "Site survey",
+        "Structure",
+        "Panel installation",
+        "Wiring and inverter",
+        "Earthing",
+        "Net meter",
+        "Handover",
+    ];
+    let list: Vec<Value> = standard
+        .iter()
+        .map(|n| json!({"name": n, "checklist": ["Photo of the roof"], "photos": []}))
+        .collect();
+    let res = act(
+        &db,
+        &co,
+        "PUT",
+        "admin/stages",
+        Some(json!({"stages": list, "version": 0})),
+    )
+    .await;
+    assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+    let asha = read(&db, &co, &format!("admin/customers/{running}")).await;
+    assert_eq!(asha["stage"]["older_list"], false);
+    assert_eq!(read(&db, &co, "admin/overview").await["on_older_list"], 0);
+
+    // "Site survey" renamed: the running project is apart; the handed-over
+    // one isn't counted or listed, as on the overview.
+    let mut renamed = standard;
+    renamed[0] = "Survey";
+    save_stages(&db, &co, &renamed, 1).await;
+    let asha = read(&db, &co, &format!("admin/customers/{running}")).await;
+    assert_eq!(asha["stage"]["older_list"], true);
+    assert_eq!(read(&db, &co, "admin/overview").await["on_older_list"], 1);
+    assert_eq!(
+        ids(&read(&db, &co, "admin/customers?older_stages=true").await),
+        [running.to_string()]
+    );
+}
+
+#[sqlx::test]
+async fn approval_says_moved_only_when_the_project_moves(db: PgPool) {
+    let co = company(&db, "a").await;
+    save_stages(&db, &co, &["Survey", "Install", "Handover"], 0).await;
+    let id = verified(&db, &co, "Asha", "9814000001").await;
+    let approve = |t: Uuid| {
+        let db = db.clone();
+        let path = format!("tasks/{t}/approve");
+        async move {
+            sqlx::query(
+                "UPDATE tasks SET status = 'submitted', submitted_at = now() WHERE id = $1",
+            )
+            .bind(t)
+            .execute(&db)
+            .await
+            .unwrap();
+            path
+        }
+    };
+    let line = |t: Uuid| {
+        let db = db.clone();
+        async move {
+            sqlx::query_scalar::<_, Option<String>>(
+                "SELECT detail FROM task_events WHERE task_id = $1 AND kind = 'approved'",
+            )
+            .bind(t)
+            .fetch_one(&db)
+            .await
+            .unwrap()
+        }
+    };
+    for (stage, want) in [
+        (1, "Moved to Stage 2"),
+        (1, "Approved"),
+        (2, "Moved to Stage 3"),
+        (3, "Last stage done"),
+    ] {
+        let t = task_at(&db, &co, id, stage).await;
+        let path = approve(t).await;
+        let res = act(&db, &co, "POST", &path, None).await;
+        assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+        assert_eq!(line(t).await.as_deref(), Some(want), "stage {stage}");
+    }
 }

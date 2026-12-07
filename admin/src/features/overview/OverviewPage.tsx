@@ -228,7 +228,12 @@ export function OverviewPage() {
               aside={`${overview.data.installs_running} running`}
               className="dash-stages"
             >
-              <StageList counts={overview.data.by_stage} names={settings.data?.stages} to={to} />
+              <StageList
+                counts={overview.data.by_stage}
+                older={overview.data.on_older_list}
+                names={settings.data?.stages}
+                to={to}
+              />
             </Section>
           </>
         )}

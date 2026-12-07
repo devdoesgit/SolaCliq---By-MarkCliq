@@ -22,14 +22,22 @@ export function ProjectsPage() {
   const settings = useSettings(orgId);
   const overview = useOverview(orgId);
   const q = params.get('q') ?? '';
+  // `?stage=older`: projects at a stage no longer on the list by name (F19).
+  const older = params.get('stage') === 'older';
   const stageNumber = Number(params.get('stage'));
-  const stage = stageNumber >= 1 && stageNumber <= 7 ? Math.floor(stageNumber) : undefined;
-  const projects = usePages(orgId, ['projects', q, stage], (cursor, signal) =>
+  const stage = stageNumber >= 1 && stageNumber <= 20 ? Math.floor(stageNumber) : undefined;
+  const projects = usePages(orgId, ['projects', q, stage, older], (cursor, signal) =>
     unwrap(
       api.GET('/orgs/{org_id}/admin/customers', {
         params: {
           path: { org_id: orgId },
-          query: { kyc_status: 'approved', q: q || undefined, stage, cursor },
+          query: {
+            kyc_status: 'approved',
+            q: q || undefined,
+            stage,
+            older_stages: older || undefined,
+            cursor,
+          },
         },
         signal,
       }),
@@ -52,15 +60,18 @@ export function ProjectsPage() {
       <div className="toolbar">
         <SelectField
           label="Stage"
-          value={stage ?? ''}
+          value={older ? 'older' : (stage ?? '')}
           onChange={(e) => set('stage', e.target.value)}
         >
           <option value="">Any stage</option>
           {settings.data?.stages.map((name, i) => (
-            <option key={name} value={i + 1}>
+            <option key={i} value={i + 1}>
               {i + 1}. {name}
             </option>
           ))}
+          {(older || (overview.data?.on_older_list ?? 0) > 0) && (
+            <option value="older">Renamed or removed stage</option>
+          )}
         </SelectField>
         <Search value={q} onSearch={(value) => set('q', value)} />
       </div>
@@ -72,7 +83,7 @@ export function ProjectsPage() {
           empty={
             q
               ? `No projects match "${q}".`
-              : stage
+              : stage || older
                 ? 'No projects at that stage.'
                 : 'No projects yet. A verified customer becomes one.'
           }

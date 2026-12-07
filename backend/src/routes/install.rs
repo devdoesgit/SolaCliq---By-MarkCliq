@@ -310,8 +310,8 @@ pub async fn load(conn: &mut PgConnection, user_id: Uuid) -> ApiResult<Option<In
     .fetch_optional(&mut *conn)
     .await?;
 
-    let names = stages::load(&mut *conn).await?;
-    let count = stages::COUNT;
+    let names = stages::for_customer(&mut *conn, i.customer_id).await?;
+    let count = names.count();
     let handed_over = i.handed_over_on.is_some();
     let current = if handed_over {
         count

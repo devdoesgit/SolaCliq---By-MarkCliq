@@ -23,13 +23,7 @@ use utoipa::ToSchema;
 use utoipa_axum::router::OpenApiRouter;
 use uuid::Uuid;
 
-use crate::{
-    AppState,
-    error::ApiResult,
-    routes::uploads,
-    stages::{self, Stages},
-    storage::Storage,
-};
+use crate::{AppState, error::ApiResult, routes::uploads, stages::Stages, storage::Storage};
 
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
@@ -73,15 +67,76 @@ pub struct AdminStage {
     pub index: i32,
     pub count: i32,
     pub name: String,
+    // Its stages' names or order differ from the company's current list
+    // (F19); a checklist or photo change doesn't count.
+    pub older_list: bool,
 }
 
+/*
+    A project's stage, from its own copy (`ProjectStage` columns); the
+    company's list only names it for a project without a copy
+*/
+#[derive(Debug, sqlx::FromRow)]
+pub struct ProjectStage {
+    pub stage_count: i32,
+    pub stage_name: Option<String>,
+    pub older_list: bool,
+}
+
+// The SQL for `ProjectStage`, for a row `c` of customers, at stage `$at`.
+macro_rules! project_stage {
+    ($at:literal) => {
+        concat!(
+            "c.stage_count,
+             (SELECT cs.name FROM customer_stages cs
+              WHERE cs.customer_id = c.id AND cs.position = ",
+            $at,
+            ") AS stage_name,
+             (SELECT array_agg(cs.name ORDER BY cs.position) FROM customer_stages cs
+              WHERE cs.customer_id = c.id)
+             IS DISTINCT FROM coalesce(
+                 (SELECT array_agg(os.name ORDER BY os.position) FROM org_stages os
+                  WHERE os.org_id = c.org_id),
+                 ARRAY['Site survey', 'Structure', 'Panel installation', 'Wiring and inverter',
+                       'Earthing', 'Net meter', 'Handover'])
+             AND EXISTS (SELECT 1 FROM customer_stages cs WHERE cs.customer_id = c.id)
+             AS older_list"
+        )
+    };
+}
+pub(crate) use project_stage;
+
+/*
+    Where a running project `c` sits on the company's current list
+    (`$names`, a text[] of its stage names): the first stage with the
+    same name as the project's own stage, 0 if none has it (removed or
+    renamed since). So adding or reordering stages keeps every project
+    in its place on the overview and the Projects filter (F19)
+*/
+macro_rules! place_on_list {
+    ($names:literal) => {
+        concat!(
+            "coalesce((SELECT min(n.p) FROM unnest(", $names, "::text[]) WITH ORDINALITY n(name, p)
+                       WHERE lower(n.name) = lower(coalesce(
+                           (SELECT cs.name FROM customer_stages cs
+                            WHERE cs.customer_id = c.id AND cs.position = coalesce(c.stage_index, 1)),
+                           (", $names, "::text[])[coalesce(c.stage_index, 1)]))), 0)::int"
+        )
+    };
+}
+pub(crate) use place_on_list;
+
 impl AdminStage {
-    fn at(index: i32, stages: &Stages) -> Self {
-        let index = index.clamp(1, stages::COUNT);
+    fn at(index: i32, own: &ProjectStage, stages: &Stages) -> Self {
+        let index = index.clamp(1, own.stage_count.max(1));
         AdminStage {
             index,
-            count: stages::COUNT,
-            name: stages.name_at(index).to_owned(),
+            count: own.stage_count,
+            name: own
+                .stage_name
+                .clone()
+                .unwrap_or_else(|| stages.name_at(index).to_owned()),
+            older_list: own.older_list,
         }
     }
 }

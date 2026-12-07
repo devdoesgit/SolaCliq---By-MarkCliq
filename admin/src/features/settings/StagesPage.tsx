@@ -3,171 +3,272 @@ import { useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { api } from '../../api/client';
 import { ApiProblem, unwrap } from '../../api/problem';
-import type { Stage } from '../../api/types';
 import { useAnnounce } from '../../app/announce';
-import { useStages } from '../../app/data';
+import { useOverview, useStageList } from '../../app/data';
 import { useOrg } from '../../app/org';
-import { Button, Notice, PageHeader, QueryState, TextField, type Errors } from '../../components';
+import { Button, Notice, PageHeader, QueryState, TextField } from '../../components';
 import { LineList } from '../tasks/LineList';
 
-const FORM = 'stage-template';
+const FORM = 'stage-list';
+// The most stages a company can have (owner, 2026-12-07).
+export const MOST_STAGES = 20;
+
+interface Draft {
+  name: string;
+  checklist: string[];
+  photos: string[];
+}
 
 /*
-  F19: the company's 7 stages, one open at a time (the Settings artboard)
+  F19: the company's list of stages, 1 to 20, one open at a time
   ----------------------------------------------------------------------
   - the open stage is in the address (`?stage=3`), so Back works
-  - saving replaces that stage's name, checklist and photos. Tasks
-    already made keep theirs; new ones fill from it
+  - rename, add, remove and reorder here, then save the whole list at
+    once with the version it was read at; a save from another tab in
+    between is refused, and the page reloads the list
+  - running projects keep the stages they started with; the list is
+    for projects verified after the save
 */
 export function StagesPage() {
-  const { orgId, to } = useOrg();
-  const stages = useStages(orgId);
-  const [params] = useSearchParams();
-  const index = Math.min(7, Math.max(1, Number(params.get('stage')) || 1));
-
+  const { orgId } = useOrg();
+  const list = useStageList(orgId);
   return (
-    <>
-      <PageHeader
-        title="Stage templates"
-        meta={
-          <>
-            <Link to={to('settings')}>Settings</Link> · the 7 install stages
-          </>
-        }
-        actions={
-          <Button type="submit" form={FORM} variant="primary" compact icon="check">
-            Save template
-          </Button>
-        }
-      />
-      <QueryState query={stages}>
-        {(list) => (
-          <div className="stages-edit">
-            <nav className="card stages-card" aria-label="Stages">
-              <h2 className="eyebrow">Stages</h2>
-              <ol className="stage-list stage-pick">
-                {list.map((s) => (
-                  <li key={s.index}>
-                    <Link
-                      to={`${to('settings/stages')}?stage=${s.index}`}
-                      aria-current={s.index === index ? 'true' : undefined}
-                      replace
-                    >
-                      <span className="stage-number">{s.index}</span>
-                      {s.name}
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-            {/* Keyed by the saved stage, so a save or another stage starts clean. */}
-            <StageForm key={JSON.stringify(list[index - 1])} stage={list[index - 1]} />
-          </div>
-        )}
-      </QueryState>
-    </>
+    <QueryState query={list}>
+      {/* Keyed by the saved version, so a save or a reload starts clean. */}
+      {(data) => <StagesEditor key={data.version} saved={data.stages} version={data.version} />}
+    </QueryState>
   );
 }
 
-function StageForm({ stage }: { stage: Stage }) {
-  const { orgId } = useOrg();
+function StagesEditor({ saved, version }: { saved: Draft[]; version: number }) {
+  const { orgId, to } = useOrg();
   const client = useQueryClient();
   const announce = useAnnounce();
-  const [name, setName] = useState(stage.name);
-  const [checks, setChecks] = useState(stage.checklist);
-  const [photos, setPhotos] = useState(stage.photos);
-  const [errors, setErrors] = useState<Errors>({});
+  const overview = useOverview(orgId);
+  const running = overview.data?.installs_running;
+  const [params, setParams] = useSearchParams();
+  const [stages, setStages] = useState<Draft[]>(() =>
+    saved.map(({ name, checklist, photos }) => ({ name, checklist, photos })),
+  );
+  const [nameError, setNameError] = useState<string>();
   const [problem, setProblem] = useState<ApiProblem | null>(null);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
 
+  const index = Math.min(stages.length, Math.max(1, Number(params.get('stage')) || 1));
+  const open = stages[index - 1];
+
+  function pick(n: number) {
+    setNameError(undefined);
+    setParams({ stage: String(n) }, { replace: true });
+  }
+
+  function change(patch: Partial<Draft>) {
+    setStages((all) => all.map((s, i) => (i === index - 1 ? { ...s, ...patch } : s)));
+  }
+
+  function add() {
+    if (stages.length >= MOST_STAGES) return;
+    setStages((all) => [...all, { name: `Stage ${all.length + 1}`, checklist: [], photos: [] }]);
+    pick(stages.length + 1);
+  }
+
+  function remove() {
+    if (stages.length <= 1) return;
+    setStages((all) => all.filter((_, i) => i !== index - 1));
+    pick(Math.max(1, index - 1));
+  }
+
+  function move(by: -1 | 1) {
+    const to = index - 1 + by;
+    if (to < 0 || to >= stages.length) return;
+    setStages((all) => {
+      const next = [...all];
+      [next[index - 1], next[to]] = [next[to], next[index - 1]];
+      return next;
+    });
+    pick(to + 1);
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (sending.current) return;
-    const found: Errors = { name: name.trim() ? undefined : 'Give the stage a name.' };
-    setErrors(found);
     setProblem(null);
-    if (found.name) return;
+    const blank = stages.findIndex((s) => !s.name.trim());
+    if (blank >= 0) {
+      pick(blank + 1);
+      setNameError('Give the stage a name.');
+      return;
+    }
+    setNameError(undefined);
     sending.current = true;
     setBusy(true);
     try {
-      await unwrap(
-        api.PUT('/orgs/{org_id}/admin/stages/{index}', {
-          params: { path: { org_id: orgId, index: stage.index } },
-          body: { name: name.trim(), checklist: checks, photos },
+      const result = await unwrap(
+        api.PUT('/orgs/{org_id}/admin/stages', {
+          params: { path: { org_id: orgId } },
+          body: {
+            stages: stages.map((s) => ({ ...s, name: s.name.trim() })),
+            version,
+          },
         }),
       );
+      // The new version at once, so a second save can't look stale.
+      client.setQueryData(['org', orgId, 'stages'], result);
       // Stage names show everywhere: every list reads them again.
       void client.invalidateQueries({ queryKey: ['org', orgId] });
-      announce(`Stage ${stage.index} saved. New tasks at this stage use it.`);
+      announce('Stages saved. Projects verified from now on use them.');
     } catch (error) {
-      const failed =
+      setProblem(
         error instanceof ApiProblem
           ? error
-          : new ApiProblem(0, 'unknown', 'Something went wrong. Try again.');
-      setProblem(failed);
-      setErrors(failed.fields);
+          : new ApiProblem(0, 'unknown', 'Something went wrong. Try again.'),
+      );
     } finally {
       sending.current = false;
       setBusy(false);
     }
   }
 
+  const changed = problem?.code === 'stages.changed';
+
   return (
-    <form
-      id={FORM}
-      className="card form stage-form"
-      aria-label={`Stage ${stage.index}`}
-      onSubmit={(event) => void save(event)}
-      noValidate
-    >
-      <div className="card-head">
-        <h2 className="card-title">
-          Stage {stage.index} · {stage.name}
-        </h2>
-        <span className="cell-sub">Used when you create a task for this stage</span>
-      </div>
+    <>
+      <PageHeader
+        title="Stages"
+        meta={
+          <>
+            <Link to={to('settings')}>Settings</Link> · {stages.length} install{' '}
+            {stages.length === 1 ? 'stage' : 'stages'}
+          </>
+        }
+        actions={
+          <Button type="submit" form={FORM} variant="primary" compact icon="check" disabled={busy}>
+            Save stages
+          </Button>
+        }
+      />
+      <Notice
+        tone="info"
+        title={
+          running
+            ? `${running} running ${running === 1 ? 'project keeps its' : 'projects keep their'} own stages.`
+            : 'Running projects keep the stages they started with.'
+        }
+        body="This list is for projects you verify after saving it."
+      />
       {problem && (
         <Notice
           tone="danger"
           announce
-          title={problem.message}
-          body={Object.values(problem.fields).join(' ')}
+          title={changed ? 'The stages were changed in another tab.' : problem.message}
+          body={
+            changed
+              ? 'Load the saved stages, then make your change again.'
+              : Object.values(problem.fields).join(' ')
+          }
+          action={
+            changed && (
+              <Button
+                compact
+                onClick={() =>
+                  void client.invalidateQueries({ queryKey: ['org', orgId, 'stages'] })
+                }
+              >
+                Load the saved stages
+              </Button>
+            )
+          }
         />
       )}
-      <TextField
-        label="Name"
-        required
-        maxLength={40}
-        value={name}
-        error={errors.name}
-        help="Shown to your team and customers wherever this stage is named."
-        onChange={(e) => setName(e.target.value)}
-      />
-      <LineList
-        title="Photos the installer must add"
-        item="Photo"
-        icon="camera"
-        chips
-        max={60}
-        lines={photos}
-        error={errors.photos}
-        onChange={setPhotos}
-      />
-      <LineList
-        title="Checklist"
-        item="Item"
-        icon="tasks"
-        max={120}
-        lines={checks}
-        error={errors.checklist}
-        onChange={setChecks}
-      />
-      {busy && (
-        <p className="cell-sub" role="status">
-          Saving…
-        </p>
-      )}
-    </form>
+      <div className="stages-edit">
+        <nav className="card stages-card" aria-label="Stages">
+          <h2 className="eyebrow">Stages</h2>
+          <ol className="stage-list stage-pick">
+            {stages.map((s, i) => (
+              <li key={i}>
+                <Link
+                  to={`${to('settings/stages')}?stage=${i + 1}`}
+                  aria-current={i + 1 === index ? 'true' : undefined}
+                  replace
+                  onClick={() => setNameError(undefined)}
+                >
+                  <span className="stage-number">{i + 1}</span>
+                  {s.name || 'Unnamed'}
+                </Link>
+              </li>
+            ))}
+          </ol>
+          <Button compact icon="plus" onClick={add} disabled={busy || stages.length >= MOST_STAGES}>
+            Add stage
+          </Button>
+          {stages.length >= MOST_STAGES && (
+            <p className="cell-sub">{MOST_STAGES} stages is the most.</p>
+          )}
+        </nav>
+        <form
+          id={FORM}
+          className="card form stage-form"
+          aria-label={`Stage ${index}`}
+          onSubmit={(event) => void save(event)}
+          noValidate
+        >
+          <div className="card-head">
+            <h2 className="card-title">
+              Stage {index} · {open.name || 'Unnamed'}
+            </h2>
+            <span className="cell-sub">Used when you create a task for this stage</span>
+          </div>
+          <TextField
+            label="Name"
+            required
+            maxLength={40}
+            value={open.name}
+            error={nameError}
+            help="Shown to your team and customers wherever this stage is named."
+            onChange={(e) => change({ name: e.target.value })}
+          />
+          <LineList
+            title="Photos the installer must add"
+            item="Photo"
+            icon="camera"
+            chips
+            max={60}
+            lines={open.photos}
+            onChange={(photos) => change({ photos })}
+          />
+          <LineList
+            title="Checklist"
+            item="Item"
+            icon="tasks"
+            max={120}
+            lines={open.checklist}
+            onChange={(checklist) => change({ checklist })}
+          />
+          <div className="actions-row stage-moves">
+            <Button compact onClick={() => move(-1)} disabled={busy || index === 1}>
+              Move up
+            </Button>
+            <Button compact onClick={() => move(1)} disabled={busy || index === stages.length}>
+              Move down
+            </Button>
+            <Button
+              compact
+              variant="danger"
+              className="stage-remove"
+              onClick={remove}
+              disabled={busy || stages.length <= 1}
+            >
+              Remove stage
+            </Button>
+          </div>
+          {busy && (
+            <p className="cell-sub" role="status">
+              Saving…
+            </p>
+          )}
+        </form>
+      </div>
+    </>
   );
 }

@@ -195,6 +195,7 @@ export 'package:api_client/src/model/signup_setup.dart';
 export 'package:api_client/src/model/slot_create.dart';
 export 'package:api_client/src/model/stage.dart';
 export 'package:api_client/src/model/stage_list.dart';
+export 'package:api_client/src/model/stage_list_set.dart';
 export 'package:api_client/src/model/stage_set.dart';
 export 'package:api_client/src/model/stage_template_set.dart';
 export 'package:api_client/src/model/submit_task_request.dart';

@@ -623,7 +623,8 @@ class AdminApi {
   /// * [orgId] - The org the request is for; the caller needs a membership in it. Every `/orgs/{org_id}/...` request answers 403 with `org.not_member` (no membership, or it was removed), `org.role_not_allowed` (the endpoint is for another role), `org.pending` (MarkCliq hasn't approved the company yet), `org.suspended` or `org.rejected`. A company that isn't active gives its members none of its data, only its name and status in `/me`, so the app shows a message.
   /// * [q]
   /// * [kycStatus]
-  /// * [stage]
+  /// * [stage] - Projects at the stage of this number's name on the current list (as `by_stage` counts them).
+  /// * [olderStages] - True for projects at a stage the current list no longer has by that name.
   /// * [cursor] - The previous page's `next_cursor`.
   /// * [limit]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
@@ -640,6 +641,7 @@ class AdminApi {
     String? q,
     KycStatus? kycStatus,
     int? stage,
+    bool? olderStages,
     String? cursor,
     int? limit = 25,
     CancelToken? cancelToken,
@@ -677,6 +679,7 @@ class AdminApi {
       if (q != null) r'q': q,
       if (kycStatus != null) r'kyc_status': kycStatus,
       if (stage != null) r'stage': stage,
+      if (olderStages != null) r'older_stages': olderStages,
       if (cursor != null) r'cursor': cursor,
       if (limit != null) r'limit': limit,
     };

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../../api/client';
 import { unwrap } from '../../api/problem';
 import type { Customer, CustomerDocument } from '../../api/types';
-import { useSettings } from '../../app/data';
+import { useCustomerStages } from '../../app/data';
 import { useOrg } from '../../app/org';
 import { ActionDialog, NoteDialog, SelectField, TextField, type Errors } from '../../components';
 import { count, formatPaise, parseRupees, rupeesInput } from '../../lib/format';
@@ -144,7 +144,8 @@ export function PriceDialog({ customer: c, onClose }: Props) {
 
 export function StageDialog({ customer: c, onClose }: Props) {
   const { orgId } = useOrg();
-  const settings = useSettings(orgId);
+  // The project's own stages, not the company's current list (F19).
+  const own = useCustomerStages(orgId, c.id);
   const current = c.stage?.index ?? 1;
   const [stage, setStage] = useState(String(current));
   return (
@@ -173,8 +174,8 @@ export function StageDialog({ customer: c, onClose }: Props) {
           error={errors.stage_index}
           onChange={(e) => setStage(e.target.value)}
         >
-          {settings.data?.stages.map((name, i) => (
-            <option key={name} value={i + 1}>
+          {own.data?.map(({ name }, i) => (
+            <option key={i} value={i + 1}>
               {i + 1}. {name}
               {i + 1 === current ? ' (now)' : ''}
             </option>

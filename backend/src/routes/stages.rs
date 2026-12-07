@@ -1,12 +1,13 @@
 /*
     Each company's install stages (F19)
     --------------------------------------------------------------------
-    - every member reads them: the app and the website name stages with
-      them, and a new task fills from its stage's template
-    - the company's admin changes one stage at a time: its name, its
-      checklist and the photos it asks for. Always 7 (`crate::stages`)
-    - tasks keep what they were made with; a template change is for the
-      next task
+    - every member reads the company's list: what new projects get
+    - the company's admin saves the whole list at once, 1 to 20 stages,
+      with the `version` it was read at; an older version is 409
+    - a project keeps the copy it started with (`crate::stages`); the
+      admin reads it for a new task, the tracker and Move stage
+    - the old one-stage save is retired: after a reorder its position
+      could name another stage
 */
 
 use axum::{Json, extract::State};
@@ -19,8 +20,10 @@ use crate::{
     error::{ApiError, ApiResult},
     extract::{ApiJson, ApiPath},
     org::{Admins, OrgMember},
-    stages::{self, Stages},
+    routes::admin::conflict,
+    stages::{self, Stages, Template},
 };
+use uuid::Uuid;
 
 const ERRORS: &str = "Error, as RFC 9457 problem details.";
 
@@ -33,6 +36,8 @@ const PHOTO_MAX: usize = 60;
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new()
         .routes(routes!(list_stages))
+        .routes(routes!(set_stages))
+        .routes(routes!(customer_stages))
         .routes(routes!(set_stage))
 }
 
@@ -49,11 +54,14 @@ pub struct Stage {
 #[derive(Debug, Serialize, ToSchema)]
 pub struct StageList {
     pub stages: Vec<Stage>,
+    // The company's list: raised by each save. A project's copy: 0.
+    pub version: i32,
 }
 
-impl From<Stages> for StageList {
-    fn from(stages: Stages) -> Self {
+impl StageList {
+    fn of(stages: Stages, version: i32) -> Self {
         StageList {
+            version,
             stages: stages
                 .templates()
                 .iter()
@@ -69,6 +77,13 @@ impl From<Stages> for StageList {
     }
 }
 
+// The contract's `StageListSet`.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct StageListSet {
+    pub stages: Vec<StageTemplateSet>,
+    pub version: i32,
+}
+
 // The contract's `StageTemplateSet`.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct StageTemplateSet {
@@ -79,7 +94,13 @@ pub struct StageTemplateSet {
 
 #[derive(Debug, Deserialize)]
 struct StagePath {
+    #[allow(dead_code)]
     index: i32,
+}
+
+#[derive(Debug, Deserialize)]
+struct CustomerPath {
+    customer_id: Uuid,
 }
 
 #[utoipa::path(
@@ -89,7 +110,7 @@ struct StagePath {
     tag = "stages",
     params(("org_id" = Uuid, Path, description = "The company.")),
     responses(
-        (status = 200, description = "The 7 stages, in order.", body = StageList),
+        (status = 200, description = "The company's list, in order.", body = StageList),
         (status = 401, description = ERRORS, body = crate::error::Problem, content_type = "application/problem+json"),
         (status = 403, description = ERRORS, body = crate::error::Problem, content_type = "application/problem+json"),
     ),
@@ -100,8 +121,9 @@ async fn list_stages(
 ) -> ApiResult<Json<StageList>> {
     let mut tx = member.begin(&state.db).await?;
     let stages = stages::load(&mut tx).await?;
+    let version = stages::version(&mut tx).await?;
     tx.commit().await?;
-    Ok(Json(stages.into()))
+    Ok(Json(StageList::of(stages, version)))
 }
 
 /*
@@ -125,6 +147,131 @@ fn clean(field: &str, items: &[String], most: usize, longest: usize) -> ApiResul
     Ok(out)
 }
 
+// One stage, checked: name 1 to 40 characters, items cleaned.
+fn template(i: usize, req: &StageTemplateSet) -> ApiResult<Template> {
+    let field = |f: &str| format!("stages[{i}].{f}");
+    let name = req.name.trim();
+    if name.is_empty() || name.chars().count() > NAME_MAX {
+        return Err(ApiError::validation(Vec::new())
+            .field(&field("name"), format!("1 to {NAME_MAX} characters.")));
+    }
+    Ok(Template {
+        name: name.to_owned(),
+        checklist: clean(
+            &field("checklist"),
+            &req.checklist,
+            CHECKLIST_MAX,
+            CHECK_MAX,
+        )?,
+        photos: clean(&field("photos"), &req.photos, PHOTOS_MAX, PHOTO_MAX)?,
+    })
+}
+
+#[utoipa::path(
+    put,
+    path = "/orgs/{org_id}/admin/stages",
+    operation_id = "adminSetStages",
+    tag = "stages",
+    params(("org_id" = Uuid, Path, description = "The company.")),
+    request_body = StageListSet,
+    responses(
+        (status = 200, description = "The new list.", body = StageList),
+        (status = 401, description = ERRORS, body = crate::error::Problem, content_type = "application/problem+json"),
+        (status = 403, description = ERRORS, body = crate::error::Problem, content_type = "application/problem+json"),
+        (status = 409, description = ERRORS, body = crate::error::Problem, content_type = "application/problem+json"),
+        (status = 422, description = ERRORS, body = crate::error::Problem, content_type = "application/problem+json"),
+    ),
+)]
+async fn set_stages(
+    State(state): State<AppState>,
+    admin: OrgMember<Admins>,
+    ApiJson(req): ApiJson<StageListSet>,
+) -> ApiResult<Json<StageList>> {
+    if req.stages.is_empty() || req.stages.len() > stages::MOST {
+        return Err(ApiError::validation(Vec::new())
+            .field("stages", format!("1 to {} stages.", stages::MOST)));
+    }
+    let list: Vec<Template> = req
+        .stages
+        .iter()
+        .enumerate()
+        .map(|(i, t)| template(i, t))
+        .collect::<ApiResult<_>>()?;
+
+    let mut tx = admin.begin(&state.db).await?;
+    // Locks the company's row, so two saves go one after the other.
+    let version: i32 = sqlx::query_scalar(
+        "UPDATE orgs SET stages_version = stages_version + 1
+         WHERE id = $1 AND stages_version = $2 RETURNING stages_version",
+    )
+    .bind(admin.org_id)
+    .bind(req.version)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(|| {
+        conflict(
+            "stages.changed",
+            "The stages were changed since you opened them",
+        )
+    })?;
+    sqlx::query("DELETE FROM org_stages WHERE org_id = $1")
+        .bind(admin.org_id)
+        .execute(&mut *tx)
+        .await?;
+    for (t, position) in list.iter().zip(1i16..) {
+        sqlx::query(
+            "INSERT INTO org_stages (org_id, position, name, checklist, photos, updated_by)
+             VALUES ($1, $2, $3, $4, $5, $6)",
+        )
+        .bind(admin.org_id)
+        .bind(position)
+        .bind(&t.name)
+        .bind(&t.checklist)
+        .bind(&t.photos)
+        .bind(admin.user_id)
+        .execute(&mut *tx)
+        .await?;
+    }
+    tx.commit().await?;
+    tracing::info!(org_id = %admin.org_id, by = %admin.user_id, count = list.len(), version, "stages changed");
+    Ok(Json(StageList::of(Stages::new(list), version)))
+}
+
+#[utoipa::path(
+    get,
+    path = "/orgs/{org_id}/admin/customers/{customer_id}/stages",
+    operation_id = "adminCustomerStages",
+    tag = "stages",
+    params(
+        ("org_id" = Uuid, Path, description = "The company."),
+        ("customer_id" = Uuid, Path, description = "The customer."),
+    ),
+    responses(
+        (status = 200, description = "Done.", body = StageList),
+        (status = 401, description = ERRORS, body = crate::error::Problem, content_type = "application/problem+json"),
+        (status = 403, description = ERRORS, body = crate::error::Problem, content_type = "application/problem+json"),
+        (status = 404, description = ERRORS, body = crate::error::Problem, content_type = "application/problem+json"),
+    ),
+)]
+async fn customer_stages(
+    State(state): State<AppState>,
+    admin: OrgMember<Admins>,
+    ApiPath(path): ApiPath<CustomerPath>,
+) -> ApiResult<Json<StageList>> {
+    let mut tx = admin.begin(&state.db).await?;
+    let found: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM customers WHERE id = $1)")
+        .bind(path.customer_id)
+        .fetch_one(&mut *tx)
+        .await?;
+    if !found {
+        return Err(ApiError::not_found());
+    }
+    let stages = stages::for_customer(&mut tx, path.customer_id).await?;
+    tx.commit().await?;
+    Ok(Json(StageList::of(stages, 0)))
+}
+
+// Retired 2026-12-07: a position no longer names the same stage.
 #[utoipa::path(
     put,
     path = "/orgs/{org_id}/admin/stages/{index}",
@@ -132,54 +279,23 @@ fn clean(field: &str, items: &[String], most: usize, longest: usize) -> ApiResul
     tag = "stages",
     params(
         ("org_id" = Uuid, Path, description = "The company."),
-        ("index" = i32, Path, description = "The stage, from 1 to 7.", minimum = 1, maximum = 7),
+        ("index" = i32, Path, description = "The stage, from 1 to the company's count (at most 20).", minimum = 1, maximum = 20),
     ),
     request_body = StageTemplateSet,
     responses(
-        (status = 200, description = "All 7 stages, after the change.", body = StageList),
         (status = 401, description = ERRORS, body = crate::error::Problem, content_type = "application/problem+json"),
         (status = 403, description = ERRORS, body = crate::error::Problem, content_type = "application/problem+json"),
-        (status = 404, description = ERRORS, body = crate::error::Problem, content_type = "application/problem+json"),
-        (status = 422, description = ERRORS, body = crate::error::Problem, content_type = "application/problem+json"),
+        (status = 409, description = ERRORS, body = crate::error::Problem, content_type = "application/problem+json"),
     ),
 )]
 async fn set_stage(
-    State(state): State<AppState>,
-    admin: OrgMember<Admins>,
-    ApiPath(path): ApiPath<StagePath>,
-    ApiJson(req): ApiJson<StageTemplateSet>,
+    _admin: OrgMember<Admins>,
+    ApiPath(_path): ApiPath<StagePath>,
 ) -> ApiResult<Json<StageList>> {
-    if !(1..=stages::COUNT).contains(&path.index) {
-        return Err(ApiError::not_found());
-    }
-    let name = req.name.trim();
-    if name.is_empty() || name.chars().count() > NAME_MAX {
-        return Err(
-            ApiError::validation(Vec::new()).field("name", format!("1 to {NAME_MAX} characters."))
-        );
-    }
-    let checklist = clean("checklist", &req.checklist, CHECKLIST_MAX, CHECK_MAX)?;
-    let photos = clean("photos", &req.photos, PHOTOS_MAX, PHOTO_MAX)?;
-
-    let mut tx = admin.begin(&state.db).await?;
-    sqlx::query(
-        "INSERT INTO org_stages (org_id, position, name, checklist, photos, updated_by)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         ON CONFLICT (org_id, position) DO UPDATE
-         SET name = $3, checklist = $4, photos = $5, updated_by = $6, updated_at = now()",
-    )
-    .bind(admin.org_id)
-    .bind(path.index as i16)
-    .bind(name)
-    .bind(&checklist)
-    .bind(&photos)
-    .bind(admin.user_id)
-    .execute(&mut *tx)
-    .await?;
-    let stages = stages::load(&mut tx).await?;
-    tx.commit().await?;
-    tracing::info!(org_id = %admin.org_id, by = %admin.user_id, index = path.index, "stage template changed");
-    Ok(Json(stages.into()))
+    Err(conflict(
+        "stages.reload",
+        "The stages changed. Reload the page",
+    ))
 }
 
 #[cfg(test)]

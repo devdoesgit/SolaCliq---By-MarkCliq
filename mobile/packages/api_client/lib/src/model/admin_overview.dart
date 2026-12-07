@@ -27,6 +27,8 @@ class AdminOverview {
 
     required this.byStage,
 
+    required this.onOlderList,
+
     required this.collectedThisMonth,
 
     required this.toCollect,
@@ -43,9 +45,13 @@ class AdminOverview {
   @JsonKey(name: r'installs_running', required: true, includeIfNull: false)
   final int installsRunning;
 
-  /// Of those, how many at each stage, first to last.
+  /// Of those, how many at each stage of the company's current list, first to last: a project counts under the first stage with the same name as its own stage.
   @JsonKey(name: r'by_stage', required: true, includeIfNull: false)
   final List<int> byStage;
+
+  /// Running projects at a stage the current list no longer has by that name (removed or renamed), not in `by_stage`.
+  @JsonKey(name: r'on_older_list', required: true, includeIfNull: false)
+  final int onOlderList;
 
   /// Amount in paise (₹1 = 100). Never a float.
   @JsonKey(name: r'collected_this_month', required: true, includeIfNull: false)
@@ -71,6 +77,7 @@ class AdminOverview {
                 today,
                 installsRunning,
                 byStage,
+                onOlderList,
                 collectedThisMonth,
                 toCollect,
                 finishedByWeek,
@@ -80,6 +87,7 @@ class AdminOverview {
                 other.today,
                 other.installsRunning,
                 other.byStage,
+                other.onOlderList,
                 other.collectedThisMonth,
                 other.toCollect,
                 other.finishedByWeek,
@@ -95,6 +103,7 @@ class AdminOverview {
         today,
         installsRunning,
         byStage,
+        onOlderList,
         collectedThisMonth,
         toCollect,
         finishedByWeek,

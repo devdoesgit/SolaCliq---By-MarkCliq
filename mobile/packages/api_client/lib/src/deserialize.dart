@@ -143,6 +143,7 @@ import 'package:api_client/src/model/signup_setup.dart';
 import 'package:api_client/src/model/slot_create.dart';
 import 'package:api_client/src/model/stage.dart';
 import 'package:api_client/src/model/stage_list.dart';
+import 'package:api_client/src/model/stage_list_set.dart';
 import 'package:api_client/src/model/stage_set.dart';
 import 'package:api_client/src/model/stage_template_set.dart';
 import 'package:api_client/src/model/submit_task_request.dart';
@@ -591,6 +592,8 @@ ReturnType deserialize<ReturnType, BaseType>(
       return Stage.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'StageList':
       return StageList.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'StageListSet':
+      return StageListSet.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'StageSet':
       return StageSet.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'StageTemplateSet':

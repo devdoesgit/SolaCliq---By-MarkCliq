@@ -173,8 +173,10 @@ Class | Method | HTTP request | Description
 [*QuotationsApi*](doc/QuotationsApi.md) | [**reviseQuotation**](doc/QuotationsApi.md#revisequotation) | **POST** /orgs/{org_id}/admin/quotations/{quote_id}/revise | Copy an issued revision into a new draft
 [*QuotationsApi*](doc/QuotationsApi.md) | [**saveQuotationPackage**](doc/QuotationsApi.md#savequotationpackage) | **PUT** /orgs/{org_id}/admin/quotation-packages/{package_id} | Save a package
 [*QuotesApi*](doc/QuotesApi.md) | [**createQuoteRequest**](doc/QuotesApi.md#createquoterequest) | **POST** /quote-requests | Ask for a solar quote
-[*StagesApi*](doc/StagesApi.md) | [**adminSetStage**](doc/StagesApi.md#adminsetstage) | **PUT** /orgs/{org_id}/admin/stages/{index} | Change one stage&#39;s name and template
-[*StagesApi*](doc/StagesApi.md) | [**listStages**](doc/StagesApi.md#liststages) | **GET** /orgs/{org_id}/stages | The company&#39;s 7 install stages
+[*StagesApi*](doc/StagesApi.md) | [**adminCustomerStages**](doc/StagesApi.md#admincustomerstages) | **GET** /orgs/{org_id}/admin/customers/{customer_id}/stages | A project&#39;s own stages
+[*StagesApi*](doc/StagesApi.md) | [**adminSetStage**](doc/StagesApi.md#adminsetstage) | **PUT** /orgs/{org_id}/admin/stages/{index} | Retired, reload the stages
+[*StagesApi*](doc/StagesApi.md) | [**adminSetStages**](doc/StagesApi.md#adminsetstages) | **PUT** /orgs/{org_id}/admin/stages | Replace the company&#39;s list of stages
+[*StagesApi*](doc/StagesApi.md) | [**listStages**](doc/StagesApi.md#liststages) | **GET** /orgs/{org_id}/stages | The company&#39;s install stages
 [*SystemApi*](doc/SystemApi.md) | [**getHealth**](doc/SystemApi.md#gethealth) | **GET** /health | Service health
 [*TasksApi*](doc/TasksApi.md) | [**addTaskPhoto**](doc/TasksApi.md#addtaskphoto) | **POST** /orgs/{org_id}/tasks/{task_id}/photos | Attach a proof photo to one of the task&#39;s photo slots
 [*TasksApi*](doc/TasksApi.md) | [**getMyStats**](doc/TasksApi.md#getmystats) | **GET** /orgs/{org_id}/me/stats | The caller&#39;s work this month, for their profile
@@ -362,6 +364,7 @@ Class | Method | HTTP request | Description
  - [SlotCreate](doc/SlotCreate.md)
  - [Stage](doc/Stage.md)
  - [StageList](doc/StageList.md)
+ - [StageListSet](doc/StageListSet.md)
  - [StageSet](doc/StageSet.md)
  - [StageTemplateSet](doc/StageTemplateSet.md)
  - [SubmitTaskRequest](doc/SubmitTaskRequest.md)

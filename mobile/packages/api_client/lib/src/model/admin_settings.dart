@@ -23,7 +23,7 @@ class AdminSettings {
   @JsonKey(name: r'upi_id', required: false, includeIfNull: false)
   final String? upiId;
 
-  /// The install stages, in order.
+  /// The company's current install stages, in order.
   @JsonKey(name: r'stages', required: true, includeIfNull: false)
   final List<String> stages;
 

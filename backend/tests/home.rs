@@ -58,22 +58,27 @@ async fn a_customers_bar_uses_the_companys_own_stage_names(db: PgPool) {
     let a = org(&db, "Example Solar", "active").await;
     let admin = member(&db, a, "dev@example.com", "org_admin", None).await;
     let customer = member(&db, a, "rajinder@example.com", "customer", None).await;
-    for (index, name) in [(1, "Roof check"), (7, "Switch-on")] {
-        let res = call(
-            &db,
-            "PUT",
-            &format!("/api/v1/orgs/{a}/admin/stages/{index}"),
-            &admin,
-            Some(serde_json::json!({"name": name, "checklist": [], "photos": []})),
-        )
-        .await;
-        assert_eq!(res.status, StatusCode::OK, "{}", res.body);
-    }
+    let list: Vec<_> = ["Roof check", "Mounting", "Wiring", "Switch-on"]
+        .iter()
+        .map(|name| serde_json::json!({"name": name, "checklist": [], "photos": []}))
+        .collect();
+    let res = call(
+        &db,
+        "PUT",
+        &format!("/api/v1/orgs/{a}/admin/stages"),
+        &admin,
+        Some(serde_json::json!({"stages": list, "version": 0})),
+    )
+    .await;
+    assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+    // Not set up yet: the company's current list, as many as it has.
     let c = home(&db, a, &customer).await;
     assert_eq!(
         c["progress"]["stages"],
         serde_json::json!(["Roof check", "Switch-on"])
     );
+    assert_eq!(c["progress"]["segments"].as_array().unwrap().len(), 4);
+    assert_eq!(c["headline"]["label"], "of 4 stages");
 }
 
 #[sqlx::test]

@@ -5,7 +5,7 @@ import { api } from '../../api/client';
 import { ApiProblem, unwrap } from '../../api/problem';
 import type { CustomerSummary } from '../../api/types';
 import { useAnnounce } from '../../app/announce';
-import { useInstallers, useStages } from '../../app/data';
+import { useCustomerStages, useInstallers } from '../../app/data';
 import { useOrg } from '../../app/org';
 import {
   Avatar,
@@ -161,7 +161,8 @@ function TaskForm({ customer, onChange }: { customer: Picked; onChange: () => vo
   const client = useQueryClient();
   const installers = useInstallers(orgId);
   const { data: me } = useMe();
-  const settings = useStages(orgId);
+  // The chosen project's own stages (F19).
+  const settings = useCustomerStages(orgId, customer.id);
   const [stage, setStage] = useState(String(customer.stage?.index ?? 1));
   // Undefined until typed: it follows the stage's name.
   const [typedTitle, setTitle] = useState<string>();
@@ -286,7 +287,7 @@ function TaskForm({ customer, onChange }: { customer: Picked; onChange: () => vo
         <div className="form-grid">
           <SelectField label="Stage" value={stage} onChange={(e) => chooseStage(e.target.value)}>
             {stages.map((name, i) => (
-              <option key={name} value={i + 1}>
+              <option key={i} value={i + 1}>
                 {i + 1}. {name}
               </option>
             ))}
@@ -359,7 +360,7 @@ function TaskForm({ customer, onChange }: { customer: Picked; onChange: () => vo
         installer={installers.data?.find((m) => m.user_id === assignee)?.name}
         title={title}
         stage={Number(stage)}
-        stages={stages.length || 7}
+        stages={stages.length || 1}
         due={due ? fromIndiaInput(due) : undefined}
         customer={customer.name}
         place={place}

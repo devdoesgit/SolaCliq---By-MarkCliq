@@ -264,7 +264,8 @@ beforeEach(() => {
     [`${A}/overview`]: () => answer(200, OVERVIEW),
     '/orgs/{org_id}/notifications': () => answer(200, { ...page([]), unread_count: 0 }),
     [`${A}/settings`]: () => answer(200, { stages: STAGES }),
-    '/orgs/{org_id}/stages': () => answer(200, { stages: TEMPLATES }),
+    '/orgs/{org_id}/stages': () => answer(200, { stages: TEMPLATES, version: 3 }),
+    [`${A}/customers/{customer_id}/stages`]: () => answer(200, { stages: TEMPLATES, version: 0 }),
     '/orgs/{org_id}/leads': () => answer(200, page([lead()])),
     '/orgs/{org_id}/leads/{lead_id}': () => answer(200, { ...lead(), extra: {}, updated_at: at }),
     [`${A}/quotations`]: () => answer(200, page([])),
@@ -1137,25 +1138,77 @@ describe('stage templates (F19)', () => {
   });
 
   it('the admin renames a stage and sets its template', async () => {
-    write = () => answer(200, { stages: TEMPLATES });
+    write = () => answer(200, { stages: TEMPLATES, version: 4 });
     open(`/c/${ORG}/settings/stages?stage=2`);
     await fill('Name', 'Mounting');
     await click('Add item');
     await fill('Item 2', 'Torque checked');
     await click('Remove photo 1');
-    await click('Save template');
+    await click('Save stages');
     await vi.waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]).toMatchObject({
-      method: 'PUT',
-      path: '/orgs/{org_id}/admin/stages/{index}',
-      body: { name: 'Mounting', checklist: ['Rails level', 'Torque checked'], photos: ['Clamps'] },
+    const body = sent[0].body as { stages: { name: string }[]; version: number };
+    expect(sent[0]).toMatchObject({ method: 'PUT', path: '/orgs/{org_id}/admin/stages' });
+    expect(body.version).toBe(3);
+    expect(body.stages).toHaveLength(7);
+    expect(body.stages[1]).toEqual({
+      name: 'Mounting',
+      checklist: ['Rails level', 'Torque checked'],
+      photos: ['Clamps'],
     });
+  });
+
+  it('adds, moves and removes stages, then saves the whole list', async () => {
+    write = () => answer(200, { stages: TEMPLATES, version: 4 });
+    open(`/c/${ORG}/settings/stages?stage=7`);
+    await click('Add stage');
+    await fill('Name', 'Subsidy claim');
+    await click('Move up');
+    await click('Move up');
+    await userEvent.click(await screen.findByRole('link', { name: /Structure/ }));
+    await click('Remove stage');
+    await click('Save stages');
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    const names = (sent[0].body as { stages: { name: string }[] }).stages.map((s) => s.name);
+    expect(names).toEqual([
+      'Site survey',
+      'Panel installation',
+      'Wiring and inverter',
+      'Earthing',
+      'Subsidy claim',
+      'Net meter',
+      'Handover',
+    ]);
+  });
+
+  it('stops at 20 stages', async () => {
+    reads['/orgs/{org_id}/stages'] = () =>
+      answer(200, {
+        stages: Array.from({ length: 20 }, (_, i) => ({ ...TEMPLATES[0], index: i + 1 })),
+        version: 1,
+      });
+    open(`/c/${ORG}/settings/stages`);
+    expect(await screen.findByRole('button', { name: 'Add stage' })).toBeDisabled();
+    expect(screen.getByText('20 stages is the most.')).toBeInTheDocument();
+  });
+
+  it('asks to reload when another tab saved first', async () => {
+    write = () =>
+      answer(409, {
+        type: 'about:blank',
+        code: 'stages.changed',
+        title: 'The stages were changed since you opened them',
+        status: 409,
+      });
+    open(`/c/${ORG}/settings/stages`);
+    await click('Save stages');
+    expect(await screen.findByText('The stages were changed in another tab.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Load the saved stages' })).toBeInTheDocument();
   });
 
   it('a stage needs a name', async () => {
     open(`/c/${ORG}/settings/stages?stage=1`);
     await fill('Name', ' ');
-    await click('Save template');
+    await click('Save stages');
     expect(await screen.findByText('Give the stage a name.')).toBeInTheDocument();
     expect(sent).toEqual([]);
   });

@@ -2830,12 +2830,87 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The company's 7 install stages
-         * @description Any member. In order, with each stage's template: what a new task
-         *     at that stage asks for. A stage the company hasn't changed has the
-         *     standard name and an empty template.
+         * The company's install stages
+         * @description Any member. The company's current list, 1 to 20 stages in order,
+         *     with each stage's template: what a new task at that stage asks
+         *     for, and the list new projects get. A company that hasn't changed
+         *     them has the 7 standard stages with empty templates. A running
+         *     project keeps the stages it started with
+         *     (`/admin/customers/{customer_id}/stages`).
          */
         get: operations["listStages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org_id}/admin/stages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The org the request is for; the caller needs a membership in it.
+                 *     Every `/orgs/{org_id}/...` request answers 403 with `org.not_member`
+                 *     (no membership, or it was removed), `org.role_not_allowed` (the
+                 *     endpoint is for another role), `org.pending` (MarkCliq hasn't
+                 *     approved the company yet), `org.suspended` or `org.rejected`. A
+                 *     company that isn't active gives its members none of its data, only
+                 *     its name and status in `/me`, so the app shows a message.
+                 */
+                org_id: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace the company's list of stages
+         * @description Company admins only. The whole list, 1 to 20 stages in order:
+         *     rename, add, remove and reorder in one save. Send the `version`
+         *     the list was read at; 409 `stages.changed` if it was saved since.
+         *     Blank checklist and photo items are dropped and repeats kept
+         *     once. Only projects started afterwards get the new list: running
+         *     projects and tasks already made keep theirs.
+         */
+        put: operations["adminSetStages"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org_id}/admin/customers/{customer_id}/stages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The org the request is for; the caller needs a membership in it.
+                 *     Every `/orgs/{org_id}/...` request answers 403 with `org.not_member`
+                 *     (no membership, or it was removed), `org.role_not_allowed` (the
+                 *     endpoint is for another role), `org.pending` (MarkCliq hasn't
+                 *     approved the company yet), `org.suspended` or `org.rejected`. A
+                 *     company that isn't active gives its members none of its data, only
+                 *     its name and status in `/me`, so the app shows a message.
+                 */
+                org_id: components["parameters"]["OrgId"];
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * A project's own stages
+         * @description Company admins only. The stages this customer's project started
+         *     with (its copy of the company's list), for a new task. Before the
+         *     project starts (KYC not yet approved): the company's current
+         *     list. Used by the customer page's tracker, Move stage and New
+         *     task. `version` is 0: a project's copy never changes.
+         */
+        get: operations["adminCustomerStages"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2859,17 +2934,18 @@ export interface paths {
                  *     its name and status in `/me`, so the app shows a message.
                  */
                 org_id: components["parameters"]["OrgId"];
-                /** @description The stage, from 1 to 7. */
+                /** @description The stage, from 1 to the company's count (at most 20). */
                 index: number;
             };
             cookie?: never;
         };
         get?: never;
         /**
-         * Change one stage's name and template
-         * @description Company admins only. Replaces the name, checklist and photos.
-         *     Blank items are dropped and repeats kept once. Tasks already made
-         *     keep what they were made with.
+         * Retired, reload the stages
+         * @deprecated
+         * @description Retired 2026-12-07: with reordering, a position no longer names
+         *     the same stage. Always 409 `stages.reload`; the website reloads
+         *     and saves with `PUT /admin/stages`.
          */
         put: operations["adminSetStage"];
         post?: never;
@@ -4600,9 +4676,15 @@ export interface components {
         AdminStage: {
             /** Format: int32 */
             index: number;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description The project's own count of stages (its copy), 1 to 20.
+             */
             count: number;
+            /** @description The stage's name in the project's own copy. */
             name: string;
+            /** @description The project's stages differ by name or order from the company's current list (F19). */
+            older_list: boolean;
         };
         AdminOverview: {
             /** Format: date */
@@ -4612,8 +4694,17 @@ export interface components {
              * @description Verified and not handed over.
              */
             installs_running: number;
-            /** @description Of those, how many at each stage, first to last. */
+            /**
+             * @description Of those, how many at each stage of the company's current list,
+             *     first to last: a project counts under the first stage with the
+             *     same name as its own stage.
+             */
             by_stage: number[];
+            /**
+             * Format: int64
+             * @description Running projects at a stage the current list no longer has by that name (removed or renamed), not in `by_stage`.
+             */
+            on_older_list: number;
             collected_this_month: components["schemas"]["Money"];
             to_collect: components["schemas"]["Money"];
             /** @description Four runs of 7 days; the last ends today (India). */
@@ -4735,7 +4826,10 @@ export interface components {
             commission?: components["schemas"]["AdminCommission"];
         };
         StageSet: {
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description 1 to the project's own count of stages; beyond it is 422.
+             */
             stage_index: number;
         };
         PriceSet: {
@@ -4824,7 +4918,7 @@ export interface components {
         };
         AdminSettings: {
             upi_id?: string;
-            /** @description The install stages, in order. */
+            /** @description The company's current install stages, in order. */
             stages: string[];
         };
         Stage: {
@@ -4836,8 +4930,19 @@ export interface components {
             photos: string[];
         };
         StageList: {
-            /** @description All 7, in order. */
+            /** @description 1 to 20, in order. */
             stages: components["schemas"]["Stage"][];
+            /**
+             * @description The company's list: raised by each save, sent back with
+             *     `PUT /admin/stages`. A project's own stages: always 0.
+             */
+            version: number;
+        };
+        StageListSet: {
+            /** @description The whole list, in order. */
+            stages: components["schemas"]["StageTemplateSet"][];
+            /** @description The `version` of the list this was edited from. */
+            version: number;
         };
         StageTemplateSet: {
             name: string;
@@ -8171,7 +8276,10 @@ export interface operations {
             query?: {
                 q?: string;
                 kyc_status?: components["schemas"]["KycStatus"];
+                /** @description Projects at the stage of this number's name on the current list (as `by_stage` counts them). */
                 stage?: number;
+                /** @description True for projects at a stage the current list no longer has by that name. */
+                older_stages?: boolean;
                 /** @description The previous page's `next_cursor`. */
                 cursor?: string;
                 limit?: number;
@@ -8656,6 +8764,80 @@ export interface operations {
             403: components["responses"]["Problem"];
         };
     };
+    adminSetStages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The org the request is for; the caller needs a membership in it.
+                 *     Every `/orgs/{org_id}/...` request answers 403 with `org.not_member`
+                 *     (no membership, or it was removed), `org.role_not_allowed` (the
+                 *     endpoint is for another role), `org.pending` (MarkCliq hasn't
+                 *     approved the company yet), `org.suspended` or `org.rejected`. A
+                 *     company that isn't active gives its members none of its data, only
+                 *     its name and status in `/me`, so the app shows a message.
+                 */
+                org_id: components["parameters"]["OrgId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StageListSet"];
+            };
+        };
+        responses: {
+            /** @description The new list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageList"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    adminCustomerStages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The org the request is for; the caller needs a membership in it.
+                 *     Every `/orgs/{org_id}/...` request answers 403 with `org.not_member`
+                 *     (no membership, or it was removed), `org.role_not_allowed` (the
+                 *     endpoint is for another role), `org.pending` (MarkCliq hasn't
+                 *     approved the company yet), `org.suspended` or `org.rejected`. A
+                 *     company that isn't active gives its members none of its data, only
+                 *     its name and status in `/me`, so the app shows a message.
+                 */
+                org_id: components["parameters"]["OrgId"];
+                customer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageList"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
     adminSetStage: {
         parameters: {
             query?: never;
@@ -8671,7 +8853,7 @@ export interface operations {
                  *     its name and status in `/me`, so the app shows a message.
                  */
                 org_id: components["parameters"]["OrgId"];
-                /** @description The stage, from 1 to 7. */
+                /** @description The stage, from 1 to the company's count (at most 20). */
                 index: number;
             };
             cookie?: never;
@@ -8682,7 +8864,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description All 7 stages, after the change. */
+            /** @description The whole list, after the change. */
             200: {
                 headers: {
                     [name: string]: unknown;

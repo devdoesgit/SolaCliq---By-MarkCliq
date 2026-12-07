@@ -29,7 +29,7 @@ class Stage {
   });
 
   // minimum: 1
-  // maximum: 7
+  // maximum: 20
   @JsonKey(name: r'index', required: true, includeIfNull: false)
   final int index;
 
