@@ -6,6 +6,8 @@ import { useCustomerStages } from '../../app/data';
 import { useOrg } from '../../app/org';
 import { ActionDialog, NoteDialog, SelectField, TextField, type Errors } from '../../components';
 import { count, formatPaise, parseRupees, rupeesInput } from '../../lib/format';
+import { PlanFields } from './PlanFields';
+import { checkPlan, defaultPlan, planBody, type PlanRow } from './plan';
 
 interface Props {
   customer: Customer;
@@ -70,74 +72,143 @@ function PriceFields({
   );
 }
 
+// A valid price in paise, or undefined while it's being typed.
+function validTotal(total: string): number | undefined {
+  const paise = parseRupees(total);
+  return paise !== undefined && paise >= MIN_TOTAL && paise <= MAX_TOTAL ? paise : undefined;
+}
+
+/*
+  The plan follows the price until the admin edits it: typing a price
+  fills 30/60/10 of it, as most projects are
+*/
+function usePlan(initial: PlanRow[]) {
+  const [rows, setRows] = useState(initial);
+  const [touched, setTouched] = useState(false);
+  return {
+    rows,
+    setRows: (next: PlanRow[]) => {
+      setTouched(true);
+      setRows(next);
+    },
+    follow: (total: string) => {
+      const paise = validTotal(total);
+      if (!touched && paise !== undefined) setRows(defaultPlan(paise));
+    },
+  };
+}
+
 export function VerifyDialog({ customer: c, onClose }: Props) {
   const { orgId } = useOrg();
   const [total, setTotal] = useState('');
   const [subsidy, setSubsidy] = useState(rupeesInput(c.suggested_subsidy));
+  const plan = usePlan([]);
   return (
     <ActionDialog
       title={`Verify ${c.name}`}
-      body="All documents become verified and the install starts. The customer is asked for a 30% advance, due in 7 days."
+      body="All documents become verified and the install starts. The customer is asked for the advance, due in 7 days."
       confirm="Verify"
       done="Verified."
       onClose={onClose}
-      validate={() => checkPrice(total, subsidy)}
+      validate={() => ({
+        ...checkPrice(total, subsidy),
+        ...(plan.rows.length === 0
+          ? { instalments: 'Enter the price to fill the plan.' }
+          : checkPlan(validTotal(total), plan.rows)),
+      })}
       run={() =>
         unwrap(
           api.POST('/orgs/{org_id}/customers/{customer_id}/verify', {
             params: { path: { org_id: orgId, customer_id: c.id } },
-            body: { total: parseRupees(total)!, subsidy: parseRupees(subsidy)! },
+            body: {
+              total: parseRupees(total)!,
+              subsidy: parseRupees(subsidy)!,
+              plan: planBody(plan.rows),
+            },
           }),
         )
       }
     >
       {(errors) => (
-        <PriceFields
-          {...{ total, subsidy, setTotal, setSubsidy, errors }}
-          subsidyHelp={
-            c.subsidy_requested
-              ? 'Filled from the PM Surya Ghar table. Change it if needed.'
-              : "They didn't ask for a subsidy."
-          }
-        />
+        <>
+          <PriceFields
+            {...{ total, subsidy, setSubsidy, errors }}
+            setTotal={(value) => {
+              setTotal(value);
+              plan.follow(value);
+            }}
+            subsidyHelp={
+              c.subsidy_requested
+                ? 'Filled from the PM Surya Ghar table. Change it if needed.'
+                : "They didn't ask for a subsidy."
+            }
+          />
+          <PlanFields
+            total={validTotal(total)}
+            rows={plan.rows}
+            setRows={plan.setRows}
+            errors={errors}
+          />
+        </>
       )}
     </ActionDialog>
   );
 }
 
-export function PriceDialog({ customer: c, onClose }: Props) {
+export function PlanDialog({ customer: c, onClose }: Props) {
   const { orgId } = useOrg();
   const [total, setTotal] = useState(rupeesInput(c.price?.total ?? 0));
   const [subsidy, setSubsidy] = useState(rupeesInput(c.price?.subsidy ?? 0));
+  const [rows, setRows] = useState<PlanRow[]>(() =>
+    c.payments.map((p) => ({
+      id: p.id,
+      label: p.label,
+      detail: p.detail ?? '',
+      amount: rupeesInput(p.amount),
+      locked: p.status === 'paid' || p.status === 'claimed',
+    })),
+  );
   const claimed = c.payments.find((p) => p.status === 'claimed');
   return (
     <ActionDialog
-      title="Change price"
-      confirm="Change price"
-      done="Price changed."
+      title="Edit payment plan"
+      confirm="Save plan"
+      done="Payment plan saved."
       onClose={onClose}
       body={
         <>
-          <p>The three payments are worked out again: 30%, 60% and 10%.</p>
+          <p>The customer sees the new plan in the app, and is told of any amount now due.</p>
           {claimed && (
             <p className="warn">
-              The customer says they paid {formatPaise(claimed.amount)}. That goes back to due at
-              the new amount. If the money came, confirm it instead of changing the price.
+              The customer says they paid {formatPaise(claimed.amount)}, so that instalment stays.
+              If the money came, confirm it on the Payments page.
             </p>
           )}
         </>
       }
-      validate={() => checkPrice(total, subsidy)}
+      validate={() => ({
+        ...checkPrice(total, subsidy),
+        ...checkPlan(validTotal(total), rows),
+      })}
       run={() =>
         unwrap(
-          api.PUT('/orgs/{org_id}/admin/customers/{customer_id}/price', {
+          api.PUT('/orgs/{org_id}/admin/customers/{customer_id}/plan', {
             params: { path: { org_id: orgId, customer_id: c.id } },
-            body: { total: parseRupees(total)!, subsidy: parseRupees(subsidy)! },
+            body: {
+              total: parseRupees(total)!,
+              subsidy: parseRupees(subsidy)!,
+              instalments: planBody(rows),
+            },
           }),
         )
       }
     >
-      {(errors) => <PriceFields {...{ total, subsidy, setTotal, setSubsidy, errors }} />}
+      {(errors) => (
+        <>
+          <PriceFields {...{ total, subsidy, setTotal, setSubsidy, errors }} />
+          <PlanFields total={validTotal(total)} rows={rows} setRows={setRows} errors={errors} />
+        </>
+      )}
     </ActionDialog>
   );
 }

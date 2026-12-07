@@ -553,7 +553,7 @@ describe('a customer', () => {
     await vi.waitFor(() => expect(link.querySelector('img')).not.toBeNull());
   });
 
-  it('verifies in exact paise, with the suggested subsidy', async () => {
+  it('verifies in exact paise, with the suggested subsidy and 30/60/10', async () => {
     open(`/c/${ORG}/customers/c1`);
     await click('Verify');
     await confirm('Verify');
@@ -561,7 +561,40 @@ describe('a customer', () => {
     expect(sent).toEqual([]);
     await fill('System price, ₹', '2,85,000.50');
     await confirm('Verify');
-    expect(sent[0].body).toEqual({ total: 28_500_050, subsidy: 7_800_000 });
+    expect(sent[0].body).toEqual({
+      total: 28_500_050,
+      subsidy: 7_800_000,
+      plan: [
+        { label: 'Advance', detail: 'Before the survey', amount: 8_550_000 },
+        { label: 'On installation', detail: 'After panels are fixed', amount: 17_100_000 },
+        { label: 'On handover', detail: 'After net meter', amount: 2_850_050 },
+      ],
+    });
+  });
+
+  it('verifies with a plan the admin chose, only when it adds up', async () => {
+    open(`/c/${ORG}/customers/c1`);
+    await click('Verify');
+    await fill('System price, ₹', '200000');
+    const dialog = await inDialog();
+    await userEvent.click(dialog.getByRole('button', { name: '50 / 50' }));
+    const amounts = dialog.getAllByLabelText('Amount, ₹');
+    await userEvent.clear(amounts[1]);
+    await userEvent.type(amounts[1], '90000');
+    await confirm('Verify');
+    expect(dialog.getByText(/₹10,000 of the price isn't in an instalment yet/)).toBeInTheDocument();
+    expect(sent).toEqual([]);
+    await userEvent.click(dialog.getByRole('button', { name: 'Add instalment' }));
+    await userEvent.type(dialog.getAllByLabelText('Name').at(-1)!, 'Subsidy top-up');
+    await confirm('Verify');
+    expect(sent[0].body).toMatchObject({
+      total: 20_000_000,
+      plan: [
+        { label: 'Advance', amount: 10_000_000 },
+        { label: 'On handover', amount: 9_000_000 },
+        { label: 'Subsidy top-up', amount: 1_000_000 },
+      ],
+    });
   });
 
   it("can't be verified while a document is with the agent", async () => {
@@ -590,22 +623,33 @@ describe('a customer', () => {
     expect(sent[0]).toMatchObject({ method: 'PUT', body: { stage_index: 4 } });
   });
 
-  it('a price change warns about a claimed payment', async () => {
-    reads[`${A}/customers/{customer_id}`] = () => answer(200, verified());
-    open(`/c/${ORG}/customers/c1`);
-    await click('Change price');
-    expect((await inDialog()).getByText(/says they paid ₹4.55/)).toBeInTheDocument();
-    await fill('System price, ₹', '150000');
-    await confirm('Change price');
-    expect(sent[0].body).toEqual({ total: 15_000_000, subsidy: 0 });
-  });
-
-  it('the price is fixed once a payment is paid', async () => {
+  it('edits the payment plan, keeping a claimed instalment', async () => {
+    const claimed = { ...payment('p1', 'claimed'), amount: 6_000_000 };
+    const later = { ...payment('p2', 'later'), amount: 14_000_000, detail: 'After net meter' };
     reads[`${A}/customers/{customer_id}`] = () =>
-      answer(200, verified({ price: { total: 100_000, subsidy: 0, editable: false } }));
+      answer(200, verified({ payments: [claimed, later] }));
     open(`/c/${ORG}/customers/c1`);
-    expect(await screen.findByText(/the price is fixed/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Change price' })).not.toBeInTheDocument();
+    await click('Edit payment plan');
+    const dialog = await inDialog();
+    expect(dialog.getByText(/says they paid ₹60,000/)).toBeInTheDocument();
+    expect(dialog.getAllByLabelText('Amount, ₹')[0]).toBeDisabled();
+    expect(dialog.queryByRole('button', { name: '50 / 50' })).not.toBeInTheDocument();
+    await fill('System price, ₹', '210000');
+    const amounts = dialog.getAllByLabelText('Amount, ₹');
+    await userEvent.clear(amounts[1]);
+    await userEvent.type(amounts[1], '150000');
+    await confirm('Save plan');
+    expect(sent[0]).toMatchObject({
+      method: 'PUT',
+      body: {
+        total: 21_000_000,
+        subsidy: 0,
+        instalments: [
+          { id: 'p1', label: 'Payment p1', amount: 6_000_000 },
+          { id: 'p2', label: 'Payment p2', detail: 'After net meter', amount: 15_000_000 },
+        ],
+      },
+    });
   });
 
   it('handing over warns about what is unpaid', async () => {

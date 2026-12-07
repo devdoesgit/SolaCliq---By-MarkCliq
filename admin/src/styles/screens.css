@@ -3225,3 +3225,75 @@ a.inbox-row:hover {
     grid-column: auto;
   }
 }
+
+/* A project's payment plan (F26), in the Verify and Edit plan dialogs. */
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.plan-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-row {
+  display: grid;
+  grid-template-columns: 1fr 10rem auto;
+  grid-template-areas:
+    'name amount remove'
+    'when when when';
+  gap: var(--space-8);
+  align-items: start;
+  padding-top: var(--space-12);
+  border-top: 1px solid var(--line);
+}
+
+.plan-name {
+  grid-area: name;
+}
+
+.plan-amount {
+  grid-area: amount;
+}
+
+.plan-when {
+  grid-area: when;
+}
+
+.plan-remove {
+  grid-area: remove;
+  /* Lines up with the inputs, under their labels. */
+  margin-top: var(--space-24);
+}
+
+.plan legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.plan-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+@media (max-width: 640px) {
+  .plan-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'name name'
+      'amount remove'
+      'when when';
+  }
+}

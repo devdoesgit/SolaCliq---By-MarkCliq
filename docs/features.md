@@ -44,6 +44,7 @@ Status: `planned` → `spec` (spec written, under review) → `building` →
 | F23 | Client demo APK | built 2026-11-27: separate demo identity, offline local fixtures and illustrative personas/scenarios (`features/F23-client-demo.md`) |
 | F24 | Geotagged proof photos | built 2026-11-29, checked on the emulator: a text stamp like GPS Map Camera's (address from the phone's geocoder, lat and long, time, company) and EXIF GPS on proof photos, made on the phone (`features/F24-geotag-stamp.md`) |
 | F25 | Company quotations | built 2026-12-03, reviewed 2026-12-07: quotes for a lead or anyone, revisions, saved packages, a branded PDF made at issue; website only (`features/F25-quotations.md`) |
+| F26 | Payment plan per project | built 2026-12-07: the admin sets each project's instalments at Verify and edits them later; paid and claimed ones stay (`features/F26-payment-plans.md`) |
 
 ## Which part each feature touches
 

@@ -495,12 +495,26 @@ async fn set_stage(
     if !(1..=count).contains(&req.stage_index) {
         return Err(ApiError::validation(Vec::new()).field("stage_index", format!("1 to {count}.")));
     }
-    sqlx::query("UPDATE customers SET stage_index = $3 WHERE org_id = $1 AND id = $2")
-        .bind(admin.org_id)
-        .bind(path.customer_id)
-        .bind(req.stage_index)
-        .execute(&mut *tx)
-        .await?;
+    let from: Option<i32> = sqlx::query_scalar(
+        "UPDATE customers c SET stage_index = $3
+         FROM (SELECT stage_index FROM customers WHERE org_id = $1 AND id = $2) old
+         WHERE c.org_id = $1 AND c.id = $2
+         RETURNING old.stage_index",
+    )
+    .bind(admin.org_id)
+    .bind(path.customer_id)
+    .bind(req.stage_index)
+    .fetch_one(&mut *tx)
+    .await?;
+    let from = from.unwrap_or(1);
+    notify::stage_reached(
+        &mut tx,
+        admin.org_id,
+        path.customer_id,
+        from,
+        req.stage_index,
+    )
+    .await?;
     tx.commit().await?;
     tracing::info!(org_id = %admin.org_id, customer_id = %path.customer_id,
                    by = %admin.user_id, stage = req.stage_index, "stage moved");
@@ -565,9 +579,23 @@ async fn set_price(
     .bind(path.customer_id)
     .fetch_all(&mut *tx)
     .await?;
+    let total: Option<i64> =
+        sqlx::query_scalar("SELECT total FROM installs WHERE org_id = $1 AND customer_id = $2")
+            .bind(admin.org_id)
+            .bind(path.customer_id)
+            .fetch_optional(&mut *tx)
+            .await?;
+    /*
+        Only the 30/60/10 plan is re-split here; a plan the admin set
+        (F26) changes with its price through PUT .../plan
+    */
+    let standard = total.is_some_and(|t| {
+        let amounts = default_plan(t).map(|(_, _, a)| a);
+        parts.len() == amounts.len() && parts.iter().zip(amounts).all(|(p, a)| p.1 == a)
+    });
     let plan = default_plan(req.total);
     // No install, another plan, or money already in.
-    if parts.len() != plan.len() || parts.iter().any(|p| p.2 == PaymentStatus::Paid) {
+    if !standard || parts.iter().any(|p| p.2 == PaymentStatus::Paid) {
         return Err(conflict("price.locked", "The price can't be changed now"));
     }
 

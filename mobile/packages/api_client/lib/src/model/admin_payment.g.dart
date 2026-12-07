@@ -17,6 +17,8 @@ abstract class _$AdminPaymentCWProxy {
 
   AdminPayment label(String label);
 
+  AdminPayment detail(String? detail);
+
   AdminPayment amount(int amount);
 
   AdminPayment status(AdminPaymentStatus status);
@@ -41,6 +43,7 @@ abstract class _$AdminPaymentCWProxy {
     String customerName,
     String customerReference,
     String label,
+    String? detail,
     int amount,
     AdminPaymentStatus status,
     String? dueOn,
@@ -74,6 +77,9 @@ class _$AdminPaymentCWProxyImpl implements _$AdminPaymentCWProxy {
   AdminPayment label(String label) => this(label: label);
 
   @override
+  AdminPayment detail(String? detail) => this(detail: detail);
+
+  @override
   AdminPayment amount(int amount) => this(amount: amount);
 
   @override
@@ -105,6 +111,7 @@ class _$AdminPaymentCWProxyImpl implements _$AdminPaymentCWProxy {
     Object? customerName = const $CopyWithPlaceholder(),
     Object? customerReference = const $CopyWithPlaceholder(),
     Object? label = const $CopyWithPlaceholder(),
+    Object? detail = const $CopyWithPlaceholder(),
     Object? amount = const $CopyWithPlaceholder(),
     Object? status = const $CopyWithPlaceholder(),
     Object? dueOn = const $CopyWithPlaceholder(),
@@ -133,6 +140,10 @@ class _$AdminPaymentCWProxyImpl implements _$AdminPaymentCWProxy {
           ? _value.label
           // ignore: cast_nullable_to_non_nullable
           : label as String,
+      detail: detail == const $CopyWithPlaceholder()
+          ? _value.detail
+          // ignore: cast_nullable_to_non_nullable
+          : detail as String?,
       amount: amount == const $CopyWithPlaceholder()
           ? _value.amount
           // ignore: cast_nullable_to_non_nullable
@@ -197,6 +208,7 @@ AdminPayment _$AdminPaymentFromJson(Map<String, dynamic> json) =>
             (v) => v as String,
           ),
           label: $checkedConvert('label', (v) => v as String),
+          detail: $checkedConvert('detail', (v) => v as String?),
           amount: $checkedConvert('amount', (v) => (v as num).toInt()),
           status: $checkedConvert(
             'status',
@@ -234,6 +246,7 @@ Map<String, dynamic> _$AdminPaymentToJson(AdminPayment instance) =>
       'customer_name': instance.customerName,
       'customer_reference': instance.customerReference,
       'label': instance.label,
+      'detail': ?instance.detail,
       'amount': instance.amount,
       'status': _$AdminPaymentStatusEnumMap[instance.status]!,
       'due_on': ?instance.dueOn,

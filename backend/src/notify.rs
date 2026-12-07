@@ -298,3 +298,44 @@ pub async fn page(
         page: info,
     })
 }
+
+/*
+    Tells a project's customer it moved forward to `index`, whether a task
+    was approved or the admin moved it. Sent as `visit_booked`, which the
+    app already opens on the Track tab: a new kind would need an app
+    update first. Nothing for a customer without the app, or a move back
+    (a correction).
+*/
+pub async fn stage_reached(
+    conn: &mut PgConnection,
+    org_id: Uuid,
+    customer_id: Uuid,
+    from: i32,
+    index: i32,
+) -> ApiResult<()> {
+    if index <= from {
+        return Ok(());
+    }
+    let user: Option<Uuid> = sqlx::query_scalar("SELECT user_id FROM customers WHERE id = $1")
+        .bind(customer_id)
+        .fetch_one(&mut *conn)
+        .await?;
+    let Some(user) = user else { return Ok(()) };
+    let names = crate::stages::for_customer(conn, customer_id).await?;
+    let done = names.name_at(index - 1);
+    let body = if index >= names.count() {
+        format!("Last stage: {}", names.name_at(index))
+    } else {
+        format!("Next: {}", names.name_at(index))
+    };
+    add(
+        conn,
+        org_id,
+        user,
+        Kind::VisitBooked,
+        &format!("{done} done"),
+        &body,
+        Links::default(),
+    )
+    .await
+}

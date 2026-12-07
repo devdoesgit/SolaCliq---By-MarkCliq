@@ -21,6 +21,7 @@ pub mod org;
 pub mod origin;
 pub mod page;
 pub mod password;
+pub mod plan;
 pub mod push;
 pub mod rate_limit;
 pub mod retention;

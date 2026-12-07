@@ -15,6 +15,7 @@
 mod customers;
 mod money;
 mod overview;
+mod plan;
 mod settings;
 mod tasks;
 
@@ -32,6 +33,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .merge(money::router())
         .merge(overview::router())
         .merge(settings::router())
+        .merge(plan::router())
 }
 
 const ERRORS: &str = "Error, as RFC 9457 problem details.";

@@ -1680,3 +1680,195 @@ async fn approval_says_moved_only_when_the_project_moves(db: PgPool) {
         assert_eq!(line(t).await.as_deref(), Some(want), "stage {stage}");
     }
 }
+
+fn line(label: &str, amount: i64) -> Value {
+    json!({"label": label, "amount": amount})
+}
+
+#[sqlx::test]
+async fn the_admin_sets_the_payment_plan_at_approval(db: PgPool) {
+    let co = company(&db, "a").await;
+    // Doesn't add up: refused, and the customer is still waiting.
+    let id = customer(&db, &co, "Asha", "9814000001").await;
+    let path = format!("customers/{id}/verify");
+    let plan = json!([line("Booking", 1_000_000), line("Rest", 9_000_000)]);
+    let res = act(
+        &db,
+        &co,
+        "POST",
+        &path,
+        Some(json!({"total": 20_000_000, "plan": plan})),
+    )
+    .await;
+    assert_eq!(res.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", res.body);
+    assert_eq!(res.body["code"], "plan.sum");
+    let plan = json!([
+        {"label": " Booking ", "detail": "Before the survey", "amount": 5_000_000},
+        line("Rest", 15_000_000),
+    ]);
+    let res = act(
+        &db,
+        &co,
+        "POST",
+        &path,
+        Some(json!({"total": 20_000_000, "plan": plan})),
+    )
+    .await;
+    assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+    let parts = payments(&db, &co, id).await;
+    assert_eq!(parts.len(), 2);
+    assert_eq!(parts[0]["label"], "Booking");
+    assert_eq!(parts[0]["detail"], "Before the survey");
+    assert_eq!(parts[0]["status"], "due");
+    assert_eq!(parts[1]["status"], "later");
+    assert_eq!(parts[1]["amount"], 15_000_000);
+}
+
+#[sqlx::test]
+async fn a_plan_changes_but_paid_instalments_stay(db: PgPool) {
+    let co = company(&db, "a").await;
+    let id = verified(&db, &co, "Asha", "9814000001").await;
+    let path = format!("admin/customers/{id}/plan");
+    let parts = payments(&db, &co, id).await;
+    let first = parts[0]["id"].as_str().unwrap().to_owned();
+    // 30/60/10 of ₹2,00,000 becomes 30% then two halves of the rest.
+    let plan = json!({"total": 20_000_000, "subsidy": 0, "instalments": [
+        {"id": first, "label": "Advance", "amount": 6_000_000},
+        line("Structure", 7_000_000),
+        line("Handover", 7_000_000),
+    ]});
+    let res = act(&db, &co, "PUT", &path, Some(plan)).await;
+    assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+    let parts = payments(&db, &co, id).await;
+    let labels: Vec<_> = parts.iter().map(|p| p["label"].as_str().unwrap()).collect();
+    assert_eq!(labels, ["Advance", "Structure", "Handover"]);
+    assert_eq!(parts[0]["id"], first.as_str());
+
+    // A custom plan isn't re-split by the old price endpoint.
+    let price = json!({"total": 30_000_000, "subsidy": 0});
+    let res = act(
+        &db,
+        &co,
+        "PUT",
+        &format!("admin/customers/{id}/price"),
+        Some(price),
+    )
+    .await;
+    assert_eq!(res.status, StatusCode::CONFLICT, "{}", res.body);
+
+    sqlx::query(
+        "UPDATE install_payments SET status = 'paid', paid_on = current_date WHERE id = $1",
+    )
+    .bind(Uuid::parse_str(&first).unwrap())
+    .execute(&db)
+    .await
+    .unwrap();
+    // The paid advance can't change, move or go.
+    for instalments in [
+        json!([{"id": first, "label": "Advance", "amount": 5_000_000}, line("Rest", 15_000_000)]),
+        json!([line("Rest", 14_000_000), {"id": first, "label": "Advance", "amount": 6_000_000}]),
+        json!([line("All", 20_000_000)]),
+    ] {
+        let body = json!({"total": 20_000_000, "subsidy": 0, "instalments": instalments});
+        let res = act(&db, &co, "PUT", &path, Some(body)).await;
+        assert_eq!(res.status, StatusCode::CONFLICT, "{}", res.body);
+        assert_eq!(res.body["code"], "plan.locked");
+    }
+    // The rest can: a new price, split in two.
+    let body = json!({"total": 26_000_000, "subsidy": 0, "instalments": [
+        {"id": first, "label": "Advance paid", "amount": 6_000_000},
+        line("Structure", 10_000_000),
+        line("Handover", 10_000_000),
+    ]});
+    let res = act(&db, &co, "PUT", &path, Some(body)).await;
+    assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+    let parts = payments(&db, &co, id).await;
+    assert_eq!(parts.len(), 3);
+    assert_eq!(parts[0]["status"], "paid");
+    assert_eq!(parts[0]["label"], "Advance paid");
+    assert_eq!(parts[1]["amount"], 10_000_000);
+}
+
+#[sqlx::test]
+async fn a_plan_takes_only_its_own_instalments(db: PgPool) {
+    let co = company(&db, "a").await;
+    let a = verified(&db, &co, "Asha", "9814000001").await;
+    let b = verified(&db, &co, "Bina", "9814000002").await;
+    let other = payments(&db, &co, b).await[0]["id"].clone();
+    for (instalments, field) in [
+        (
+            json!([{"id": other, "label": "Advance", "amount": 20_000_000}]),
+            "instalments[0].id",
+        ),
+        (json!([line("", 20_000_000)]), "instalments[0].label"),
+        (
+            json!([line("A", 50), line("B", 19_999_950)]),
+            "instalments[0].amount",
+        ),
+    ] {
+        let body = json!({"total": 20_000_000, "subsidy": 0, "instalments": instalments});
+        let res = act(
+            &db,
+            &co,
+            "PUT",
+            &format!("admin/customers/{a}/plan"),
+            Some(body),
+        )
+        .await;
+        assert_eq!(res.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", res.body);
+        assert_eq!(res.body["errors"][0]["field"], field);
+    }
+    // A project still waiting for KYC has no plan to change.
+    let c = customer(&db, &co, "Chhaya", "9814000003").await;
+    let body = json!({"total": 20_000_000, "subsidy": 0, "instalments": [line("All", 20_000_000)]});
+    let res = act(
+        &db,
+        &co,
+        "PUT",
+        &format!("admin/customers/{c}/plan"),
+        Some(body),
+    )
+    .await;
+    assert_eq!(res.status, StatusCode::CONFLICT, "{}", res.body);
+}
+
+#[sqlx::test]
+async fn the_customer_hears_when_the_project_moves_on(db: PgPool) {
+    let co = company(&db, "a").await;
+    save_stages(&db, &co, &["Survey", "Install", "Handover"], 0).await;
+    let id = verified(&db, &co, "Asha", "9814000001").await;
+    let account = user_id(&db, "ravi.a@example.com").await;
+    sqlx::query("UPDATE customers SET user_id = $2 WHERE id = $1")
+        .bind(id)
+        .bind(account)
+        .execute(&db)
+        .await
+        .unwrap();
+    let stage_lines = |all: Vec<(String, String, String)>| {
+        all.into_iter()
+            .filter(|n| n.0 == "visit_booked" && n.1 != "Visit booked")
+            .map(|n| format!("{} / {}", n.1, n.2))
+            .collect::<Vec<_>>()
+    };
+    // An approved task, the admin moving it on, and back (no message).
+    let t = task_at(&db, &co, id, 1).await;
+    sqlx::query("UPDATE tasks SET status = 'submitted', submitted_at = now() WHERE id = $1")
+        .bind(t)
+        .execute(&db)
+        .await
+        .unwrap();
+    let res = act(&db, &co, "POST", &format!("tasks/{t}/approve"), None).await;
+    assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+    let path = format!("admin/customers/{id}/stage");
+    for stage in [3, 2] {
+        let res = act(&db, &co, "PUT", &path, Some(json!({"stage_index": stage}))).await;
+        assert_eq!(res.status, StatusCode::OK, "{}", res.body);
+    }
+    assert_eq!(
+        stage_lines(told(&db, account).await),
+        [
+            "Survey done / Next: Install",
+            "Install done / Last stage: Handover"
+        ]
+    );
+}

@@ -11,13 +11,15 @@ abstract class _$CustomerVerifyCWProxy {
 
   CustomerVerify total(int total);
 
+  CustomerVerify plan(List<Instalment>? plan);
+
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `CustomerVerify(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
   /// ```dart
   /// CustomerVerify(...).copyWith(id: 12, name: "My name")
   /// ````
-  CustomerVerify call({int? subsidy, int total});
+  CustomerVerify call({int? subsidy, int total, List<Instalment>? plan});
 }
 
 /// Proxy class for `copyWith` functionality. This is a callable class and can be used as follows: `instanceOfCustomerVerify.copyWith(...)`. Additionally contains functions for specific fields e.g. `instanceOfCustomerVerify.copyWith.fieldName(...)`
@@ -33,6 +35,9 @@ class _$CustomerVerifyCWProxyImpl implements _$CustomerVerifyCWProxy {
   CustomerVerify total(int total) => this(total: total);
 
   @override
+  CustomerVerify plan(List<Instalment>? plan) => this(plan: plan);
+
+  @override
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `CustomerVerify(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
@@ -42,6 +47,7 @@ class _$CustomerVerifyCWProxyImpl implements _$CustomerVerifyCWProxy {
   CustomerVerify call({
     Object? subsidy = const $CopyWithPlaceholder(),
     Object? total = const $CopyWithPlaceholder(),
+    Object? plan = const $CopyWithPlaceholder(),
   }) {
     return CustomerVerify(
       subsidy: subsidy == const $CopyWithPlaceholder()
@@ -52,6 +58,10 @@ class _$CustomerVerifyCWProxyImpl implements _$CustomerVerifyCWProxy {
           ? _value.total
           // ignore: cast_nullable_to_non_nullable
           : total as int,
+      plan: plan == const $CopyWithPlaceholder()
+          ? _value.plan
+          // ignore: cast_nullable_to_non_nullable
+          : plan as List<Instalment>?,
     );
   }
 }
@@ -72,9 +82,19 @@ CustomerVerify _$CustomerVerifyFromJson(Map<String, dynamic> json) =>
       final val = CustomerVerify(
         subsidy: $checkedConvert('subsidy', (v) => (v as num?)?.toInt()),
         total: $checkedConvert('total', (v) => (v as num).toInt()),
+        plan: $checkedConvert(
+          'plan',
+          (v) => (v as List<dynamic>?)
+              ?.map((e) => Instalment.fromJson(e as Map<String, dynamic>))
+              .toList(),
+        ),
       );
       return val;
     });
 
 Map<String, dynamic> _$CustomerVerifyToJson(CustomerVerify instance) =>
-    <String, dynamic>{'subsidy': ?instance.subsidy, 'total': instance.total};
+    <String, dynamic>{
+      'subsidy': ?instance.subsidy,
+      'total': instance.total,
+      'plan': ?instance.plan?.map((e) => e.toJson()).toList(),
+    };

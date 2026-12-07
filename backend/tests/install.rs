@@ -322,7 +322,8 @@ async fn a_handed_over_install_is_all_done(db: PgPool) {
     .await;
     assert_eq!(home.body["headline"]["value"], "7");
     assert_eq!(home.body["headline"]["detail"], "Handed over on 10 Nov");
-    assert_eq!(home.body["tiles"][1]["footer"], "nothing due");
+    assert_eq!(home.body["tiles"][1]["value"], "Paid");
+    assert_eq!(home.body["tiles"][1]["footer"], "every instalment");
 }
 
 #[sqlx::test]

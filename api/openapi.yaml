@@ -3358,7 +3358,9 @@ paths:
       operationId: adminSetCustomerPrice
       summary: Correct a customer's price
       description: |
-        Company admins only, until a payment is paid (409 `price.locked`).
+        Company admins only, until a payment is paid, and only for the
+        standard 30/60/10 plan (409 `price.locked`); a plan the admin set
+        changes with its price through `adminSetCustomerPlan`.
         The three parts are worked out again. A claimed payment goes back
         to `due`, as the claim was for another amount, and the customer is
         told the new amount of anything due.
@@ -3369,6 +3371,47 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/PriceSet"
+      responses:
+        "200":
+          description: Done.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Done"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+
+  /orgs/{org_id}/admin/customers/{customer_id}/plan:
+    parameters:
+      - $ref: "#/components/parameters/OrgId"
+      - $ref: "#/components/parameters/CustomerId"
+    put:
+      operationId: adminSetCustomerPlan
+      summary: Change a project's payment plan
+      description: |
+        Company admins only (F26). The whole plan: price, subsidy and every
+        instalment in order; the first is the advance. 1 to 6 instalments,
+        each ₹1 or more, adding up to the total (422 `plan.sum`). An
+        instalment with an `id` is kept and changed; one without is new;
+        one left out is removed. Paid and claimed instalments must stay at
+        their place with their amount (409 `plan.locked`). A project not yet
+        approved has no plan (409 `plan.none`). The customer is told of each
+        amount newly due or changed.
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlanSet"
       responses:
         "200":
           description: Done.
@@ -6177,6 +6220,13 @@ components:
         total:
           type: integer
           format: int64
+        plan:
+          description: The payment plan (F26), first instalment the advance; left out, 30/60/10 of the total. Same checks as `PlanSet`; ids are ignored.
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            $ref: "#/components/schemas/Instalment"
 
     Done:
       type: object
@@ -6664,6 +6714,9 @@ components:
           type: string
         label:
           type: string
+        detail:
+          type: string
+          description: When it falls due.
         amount:
           $ref: "#/components/schemas/Money"
         status:
@@ -6809,6 +6862,41 @@ components:
           $ref: "#/components/schemas/Money"
         subsidy:
           $ref: "#/components/schemas/Money"
+
+    Instalment:
+      type: object
+      required: [label, amount]
+      properties:
+        id:
+          description: An instalment already on the project; left out, a new one.
+          $ref: "#/components/schemas/Id"
+        label:
+          type: string
+          minLength: 1
+          maxLength: 60
+          examples: ["Advance"]
+        detail:
+          type: string
+          maxLength: 80
+          description: When it falls due.
+          examples: ["After net meter"]
+        amount:
+          $ref: "#/components/schemas/Money"
+
+    PlanSet:
+      type: object
+      required: [total, subsidy, instalments]
+      properties:
+        total:
+          $ref: "#/components/schemas/Money"
+        subsidy:
+          $ref: "#/components/schemas/Money"
+        instalments:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            $ref: "#/components/schemas/Instalment"
 
     AdminTaskView:
       type: string

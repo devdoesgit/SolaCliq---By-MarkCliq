@@ -375,6 +375,9 @@ pub struct AdminPayment {
     pub customer_name: String,
     pub customer_reference: String,
     pub label: String,
+    // When it falls due: "After net meter".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
     // Paise.
     pub amount: i64,
     pub status: PaymentStatus,
@@ -401,7 +404,7 @@ macro_rules! select_payment {
     ($rest:literal) => {
         concat!(
             "SELECT p.id, c.id AS customer_id, c.name AS customer_name,
-                    c.reference AS customer_reference, p.label, p.amount, p.status,
+                    c.reference AS customer_reference, p.label, p.detail, p.amount, p.status,
                     p.due_on, p.claimed_at, p.claimed_method, p.paid_on, p.created_at
              FROM install_payments p
              JOIN installs i ON i.id = p.install_id

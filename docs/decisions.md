@@ -1154,3 +1154,13 @@ Change a decision by adding a new line, not by editing an old one.
   only a removed or renamed stage puts it in a separate row. The first
   rule (only projects on the current list version) emptied the whole
   board after any save, even one rename; the owner saw it as wrong.
+
+## 2026-12-07: each project has its own payment plan (F26)
+
+The owner: every customer pays differently, so the admin sets the plan
+per customer and the customer sees the same. 1 to 6 instalments in
+rupees adding up to the price, set at Verify (filled 30/60/10) and
+editable later; the first is the advance; paid and claimed instalments
+never change. The old price endpoint still re-splits only a standard
+30/60/10 plan. A company-wide default and stage-triggered instalments
+are left for later.

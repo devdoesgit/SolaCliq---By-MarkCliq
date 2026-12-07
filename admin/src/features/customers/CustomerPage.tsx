@@ -26,7 +26,7 @@ import { CommissionPanel } from '../money/CommissionActions';
 import { PaymentActions, PaymentWhen } from '../money/PaymentActions';
 import {
   HandoverDialog,
-  PriceDialog,
+  PlanDialog,
   RejectDialog,
   ReturnDocumentDialog,
   StageDialog,
@@ -500,17 +500,13 @@ function Money({ customer: c }: { customer: Customer }) {
               </li>
             ))}
           </ul>
-          {price.editable ? (
-            <div className="actions">
-              <DialogButton
-                label="Change price"
-                compact
-                dialog={(close) => <PriceDialog customer={c} onClose={close} />}
-              />
-            </div>
-          ) : (
-            <p className="cell-sub">A payment is paid, so the price is fixed.</p>
-          )}
+          <div className="actions">
+            <DialogButton
+              label="Edit payment plan"
+              compact
+              dialog={(close) => <PlanDialog customer={c} onClose={close} />}
+            />
+          </div>
         </>
       ) : (
         <p className="cell-sub">No price was set for this customer.</p>

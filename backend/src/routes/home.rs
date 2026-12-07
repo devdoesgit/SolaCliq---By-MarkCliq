@@ -839,14 +839,36 @@ fn customer(who: &Who, install: Option<&Install>, documents: (i64, i64)) -> Home
                 "payments",
             )
         }
-        None => tile(
-            "Payments",
-            "—",
-            TileIcon::Wallet,
-            "nothing due",
-            false,
-            "payments",
-        ),
+        /*
+            Nothing asked for: the next instalment, so the customer knows
+            what comes; once every one is paid, says so
+        */
+        None => match i.payments.iter().find(|p| p.status == PaymentStatus::Later) {
+            Some(p) => tile(
+                p.label.split(',').next().unwrap_or(&p.label),
+                &rupees(p.amount),
+                TileIcon::Wallet,
+                "next, not asked yet",
+                false,
+                "payments",
+            ),
+            None if !i.payments.is_empty() => tile(
+                "Payments",
+                "Paid",
+                TileIcon::Wallet,
+                "every instalment",
+                false,
+                "payments",
+            ),
+            None => tile(
+                "Payments",
+                "—",
+                TileIcon::Wallet,
+                "nothing due",
+                false,
+                "payments",
+            ),
+        },
     };
 
     let segments = i

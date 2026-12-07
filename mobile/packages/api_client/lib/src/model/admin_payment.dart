@@ -30,6 +30,8 @@ class AdminPayment {
 
     required this.label,
 
+    this.detail,
+
     required this.amount,
 
     required this.status,
@@ -59,6 +61,10 @@ class AdminPayment {
 
   @JsonKey(name: r'label', required: true, includeIfNull: false)
   final String label;
+
+  /// When it falls due.
+  @JsonKey(name: r'detail', required: false, includeIfNull: false)
+  final String? detail;
 
   /// Amount in paise (₹1 = 100). Never a float.
   @JsonKey(name: r'amount', required: true, includeIfNull: false)
@@ -91,6 +97,7 @@ class AdminPayment {
                 customerName,
                 customerReference,
                 label,
+                detail,
                 amount,
                 status,
                 dueOn,
@@ -104,6 +111,7 @@ class AdminPayment {
                 other.customerName,
                 other.customerReference,
                 other.label,
+                other.detail,
                 other.amount,
                 other.status,
                 other.dueOn,
@@ -123,6 +131,7 @@ class AdminPayment {
         customerName,
         customerReference,
         label,
+        detail,
         amount,
         status,
         dueOn,

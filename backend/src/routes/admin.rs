@@ -36,9 +36,10 @@ use crate::{
     india,
     notify::{self, Kind, Links},
     org::{Admins, OrgMember},
+    plan,
     routes::{
         customers::KycKind,
-        install::{default_plan, pm_surya_ghar},
+        install::pm_surya_ghar,
         tasks::{TaskEventKind, TaskStatus, event},
     },
     stages,
@@ -72,7 +73,7 @@ const MAX_NOTE: usize = 500;
 const MIN_TOTAL: i64 = 1000;
 const MAX_TOTAL: i64 = 10_000_000_000;
 
-fn today() -> NaiveDate {
+pub(crate) fn today() -> NaiveDate {
     india::date(Utc::now())
 }
 
@@ -596,6 +597,9 @@ async fn approve_task(
         Says "moved" only when the project moved: approving at its last
         stage, or a stage it's already past, leaves it where it is
     */
+    if moved {
+        notify::stage_reached(&mut tx, admin.org_id, customer_id, next - 1, next).await?;
+    }
     let line = if moved {
         format!("Moved to Stage {next}")
     } else if stage >= names.count() {
@@ -1207,6 +1211,8 @@ pub struct CustomerVerify {
         customer asked for it, else 0.
     */
     pub subsidy: Option<i64>,
+    // The payment plan (F26); left out: 30/60/10 of the total.
+    pub plan: Option<Vec<crate::plan::Instalment>>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -1285,6 +1291,10 @@ async fn verify_customer(
     ApiJson(req): ApiJson<CustomerVerify>,
 ) -> ApiResult<Json<Done>> {
     check_price(req.total, req.subsidy)?;
+    let parts = match &req.plan {
+        Some(lines) => plan::check(req.total, lines)?,
+        None => plan::default_parts(req.total),
+    };
     let mut tx = admin.begin(&state.db).await?;
     let c = lock_customer(&mut tx, path.customer_id).await?;
     let fixing: bool = sqlx::query_scalar(
@@ -1331,25 +1341,7 @@ async fn verify_customer(
     .execute(&mut *tx)
     .await?;
     let advance_due = today() + Duration::days(7);
-    for (position, (label, detail, amount)) in default_plan(req.total).into_iter().enumerate() {
-        sqlx::query(
-            "INSERT INTO install_payments (id, org_id, install_id, position, label, detail,
-                                           amount, due_on, status)
-             VALUES ($1, $2, $3, $4, $5, $6, $7,
-                     CASE WHEN $4 = 0 THEN $8 END,
-                     CASE WHEN $4 = 0 THEN 'due' ELSE 'later' END::payment_status)",
-        )
-        .bind(Uuid::now_v7())
-        .bind(admin.org_id)
-        .bind(install)
-        .bind(position as i32)
-        .bind(label)
-        .bind(detail)
-        .bind(amount)
-        .bind(advance_due)
-        .execute(&mut *tx)
-        .await?;
-    }
+    plan::insert(&mut tx, admin.org_id, install, &parts, advance_due).await?;
     let links = customer_links(path.customer_id);
     if let Some(agent) = c.registered_by {
         notify::add(
@@ -1374,7 +1366,7 @@ async fn verify_customer(
             Links::default(),
         )
         .await?;
-        let (_, _, advance) = default_plan(req.total)[0];
+        let advance = parts[0].amount;
         notify::add(
             &mut tx,
             admin.org_id,

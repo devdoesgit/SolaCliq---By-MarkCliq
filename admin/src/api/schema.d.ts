@@ -2571,12 +2571,53 @@ export interface paths {
         get?: never;
         /**
          * Correct a customer's price
-         * @description Company admins only, until a payment is paid (409 `price.locked`).
+         * @description Company admins only, until a payment is paid, and only for the
+         *     standard 30/60/10 plan (409 `price.locked`); a plan the admin set
+         *     changes with its price through `adminSetCustomerPlan`.
          *     The three parts are worked out again. A claimed payment goes back
          *     to `due`, as the claim was for another amount, and the customer is
          *     told the new amount of anything due.
          */
         put: operations["adminSetCustomerPrice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orgs/{org_id}/admin/customers/{customer_id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The org the request is for; the caller needs a membership in it.
+                 *     Every `/orgs/{org_id}/...` request answers 403 with `org.not_member`
+                 *     (no membership, or it was removed), `org.role_not_allowed` (the
+                 *     endpoint is for another role), `org.pending` (MarkCliq hasn't
+                 *     approved the company yet), `org.suspended` or `org.rejected`. A
+                 *     company that isn't active gives its members none of its data, only
+                 *     its name and status in `/me`, so the app shows a message.
+                 */
+                org_id: components["parameters"]["OrgId"];
+                customer_id: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a project's payment plan
+         * @description Company admins only (F26). The whole plan: price, subsidy and every
+         *     instalment in order; the first is the advance. 1 to 6 instalments,
+         *     each ₹1 or more, adding up to the total (422 `plan.sum`). An
+         *     instalment with an `id` is kept and changed; one without is new;
+         *     one left out is removed. Paid and claimed instalments must stay at
+         *     their place with their amount (409 `plan.locked`). A project not yet
+         *     approved has no plan (409 `plan.none`). The customer is told of each
+         *     amount newly due or changed.
+         */
+        put: operations["adminSetCustomerPlan"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4481,6 +4522,8 @@ export interface components {
             subsidy?: number | null;
             /** Format: int64 */
             total: number;
+            /** @description The payment plan (F26), first instalment the advance; left out, 30/60/10 of the total. Same checks as `PlanSet`; ids are ignored. */
+            plan?: components["schemas"]["Instalment"][];
         };
         Done: {
             /** Format: uuid */
@@ -4765,6 +4808,8 @@ export interface components {
             customer_name: string;
             customer_reference: string;
             label: string;
+            /** @description When it falls due. */
+            detail?: string;
             amount: components["schemas"]["Money"];
             status: components["schemas"]["AdminPaymentStatus"];
             /** Format: date */
@@ -4835,6 +4880,23 @@ export interface components {
         PriceSet: {
             total: components["schemas"]["Money"];
             subsidy: components["schemas"]["Money"];
+        };
+        Instalment: {
+            /** @description An instalment already on the project; left out, a new one. */
+            id?: components["schemas"]["Id"];
+            /** @example Advance */
+            label: string;
+            /**
+             * @description When it falls due.
+             * @example After net meter
+             */
+            detail?: string;
+            amount: components["schemas"]["Money"];
+        };
+        PlanSet: {
+            total: components["schemas"]["Money"];
+            subsidy: components["schemas"]["Money"];
+            instalments: components["schemas"]["Instalment"][];
         };
         /** @enum {string} */
         AdminTaskView: "open" | "assigned" | "returned" | "submitted" | "problem" | "done";
@@ -8413,6 +8475,47 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PriceSet"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Done"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    adminSetCustomerPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The org the request is for; the caller needs a membership in it.
+                 *     Every `/orgs/{org_id}/...` request answers 403 with `org.not_member`
+                 *     (no membership, or it was removed), `org.role_not_allowed` (the
+                 *     endpoint is for another role), `org.pending` (MarkCliq hasn't
+                 *     approved the company yet), `org.suspended` or `org.rejected`. A
+                 *     company that isn't active gives its members none of its data, only
+                 *     its name and status in `/me`, so the app shows a message.
+                 */
+                org_id: components["parameters"]["OrgId"];
+                customer_id: components["parameters"]["CustomerId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanSet"];
             };
         };
         responses: {

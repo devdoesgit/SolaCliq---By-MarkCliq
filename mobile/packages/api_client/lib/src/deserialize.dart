@@ -77,6 +77,7 @@ import 'package:api_client/src/model/install_next_visit.dart';
 import 'package:api_client/src/model/install_next_visit_person.dart';
 import 'package:api_client/src/model/install_payment.dart';
 import 'package:api_client/src/model/install_stage.dart';
+import 'package:api_client/src/model/instalment.dart';
 import 'package:api_client/src/model/lead.dart';
 import 'package:api_client/src/model/lead_create.dart';
 import 'package:api_client/src/model/lead_key_info.dart';
@@ -106,6 +107,7 @@ import 'package:api_client/src/model/payment_request.dart';
 import 'package:api_client/src/model/payout_bank.dart';
 import 'package:api_client/src/model/person.dart';
 import 'package:api_client/src/model/personal_details.dart';
+import 'package:api_client/src/model/plan_set.dart';
 import 'package:api_client/src/model/platform_org.dart';
 import 'package:api_client/src/model/platform_org_owner.dart';
 import 'package:api_client/src/model/platform_org_page.dart';
@@ -417,6 +419,8 @@ ReturnType deserialize<ReturnType, BaseType>(
           as ReturnType;
     case 'InstallStage':
       return InstallStage.fromJson(value as Map<String, dynamic>) as ReturnType;
+    case 'Instalment':
+      return Instalment.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'KycKind':
     case 'KycStatus':
     case 'Lead':
@@ -489,6 +493,8 @@ ReturnType deserialize<ReturnType, BaseType>(
     case 'PersonalDetails':
       return PersonalDetails.fromJson(value as Map<String, dynamic>)
           as ReturnType;
+    case 'PlanSet':
+      return PlanSet.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'PlatformOrg':
       return PlatformOrg.fromJson(value as Map<String, dynamic>) as ReturnType;
     case 'PlatformOrgOwner':

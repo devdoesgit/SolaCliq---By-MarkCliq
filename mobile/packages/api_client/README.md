@@ -85,6 +85,7 @@ Class | Method | HTTP request | Description
 [*AdminApi*](doc/AdminApi.md) | [**adminListExpenses**](doc/AdminApi.md#adminlistexpenses) | **GET** /orgs/{org_id}/admin/expenses | Everyone&#39;s expenses, newest first
 [*AdminApi*](doc/AdminApi.md) | [**adminListPayments**](doc/AdminApi.md#adminlistpayments) | **GET** /orgs/{org_id}/admin/payments | Customers&#39; payments, newest first
 [*AdminApi*](doc/AdminApi.md) | [**adminListTasks**](doc/AdminApi.md#adminlisttasks) | **GET** /orgs/{org_id}/admin/tasks | The company&#39;s tasks, newest first
+[*AdminApi*](doc/AdminApi.md) | [**adminSetCustomerPlan**](doc/AdminApi.md#adminsetcustomerplan) | **PUT** /orgs/{org_id}/admin/customers/{customer_id}/plan | Change a project&#39;s payment plan
 [*AdminApi*](doc/AdminApi.md) | [**adminSetCustomerPrice**](doc/AdminApi.md#adminsetcustomerprice) | **PUT** /orgs/{org_id}/admin/customers/{customer_id}/price | Correct a customer&#39;s price
 [*AdminApi*](doc/AdminApi.md) | [**adminSetCustomerStage**](doc/AdminApi.md#adminsetcustomerstage) | **PUT** /orgs/{org_id}/admin/customers/{customer_id}/stage | Move a customer&#39;s install stage
 [*AdminApi*](doc/AdminApi.md) | [**adminSetSettings**](doc/AdminApi.md#adminsetsettings) | **PUT** /orgs/{org_id}/admin/settings | Change the company&#39;s settings
@@ -288,6 +289,7 @@ Class | Method | HTTP request | Description
  - [InstallNextVisitPerson](doc/InstallNextVisitPerson.md)
  - [InstallPayment](doc/InstallPayment.md)
  - [InstallStage](doc/InstallStage.md)
+ - [Instalment](doc/Instalment.md)
  - [KycKind](doc/KycKind.md)
  - [KycStatus](doc/KycStatus.md)
  - [Lead](doc/Lead.md)
@@ -323,6 +325,7 @@ Class | Method | HTTP request | Description
  - [PayoutBank](doc/PayoutBank.md)
  - [Person](doc/Person.md)
  - [PersonalDetails](doc/PersonalDetails.md)
+ - [PlanSet](doc/PlanSet.md)
  - [PlatformOrg](doc/PlatformOrg.md)
  - [PlatformOrgOwner](doc/PlatformOrgOwner.md)
  - [PlatformOrgPage](doc/PlatformOrgPage.md)
