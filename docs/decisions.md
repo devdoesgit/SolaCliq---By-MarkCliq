@@ -1164,3 +1164,11 @@ editable later; the first is the advance; paid and claimed instalments
 never change. The old price endpoint still re-splits only a standard
 30/60/10 plan. A company-wide default and stage-triggered instalments
 are left for later.
+
+## 2026-12-11: dashboard customer registration and lead conversion (F4, F20)
+
+Office staff can register a customer or start the same form from a won
+lead. The form reuses consent, account setup, KYC uploads and review from
+the app. A converted lead links to one customer in its company. Its sales
+assignment stays on the lead, and the registration records the office
+submitter. [Customer registration](features/F4-customer-registration.md) · [Leads](features/F20-leads.md)

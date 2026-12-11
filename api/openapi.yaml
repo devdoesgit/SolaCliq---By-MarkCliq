@@ -1441,9 +1441,11 @@ paths:
       - $ref: "#/components/parameters/OrgId"
     post:
       operationId: submitCustomerRegistration
-      summary: An agent registers a customer with their KYC
+      summary: Register a customer with their KYC
       description: |
-        Agents only. Submits details, site, connection and KYC documents for
+        Company admins and sales agents. Admins can optionally convert a won lead
+        by supplying its ID. Each lead may be linked to one customer in its company.
+        Submits details, site, connection and KYC documents for
         the org admin to approve. On submission the customer's account is
         created, with no password (or an existing one linked), and they
         are emailed at once: who registered them, what was registered,
@@ -1477,6 +1479,8 @@ paths:
         "401":
           $ref: "#/components/responses/Problem"
         "403":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
@@ -3313,6 +3317,40 @@ paths:
         "403":
           $ref: "#/components/responses/Problem"
         "404":
+          $ref: "#/components/responses/Problem"
+
+  /orgs/{org_id}/admin/customers/{customer_id}/documents/{kind}:
+    parameters:
+      - $ref: "#/components/parameters/OrgId"
+      - $ref: "#/components/parameters/CustomerId"
+      - name: kind
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/KycKind"
+    put:
+      operationId: adminReplaceCustomerDocument
+      summary: Replace a returned KYC document from the dashboard
+      description: Company admins only. The new files go back into review.
+      tags: [customers]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentReplace"
+      responses:
+        "204":
+          description: Document replaced.
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
           $ref: "#/components/responses/Problem"
 
   /orgs/{org_id}/admin/customers/{customer_id}/stage:
@@ -5462,6 +5500,9 @@ components:
           type: string
           maxLength: 200
           description: How the agent worked it out.
+        lead_id:
+          $ref: "#/components/schemas/Id"
+          description: Company admins only. Link this won lead when submitting the registration.
 
     AccountDelete:
       type: object
@@ -6645,6 +6686,8 @@ components:
           $ref: "#/components/schemas/AdminStage"
         agent_name:
           type: string
+        office_registrar:
+          type: string
         advance_status:
           $ref: "#/components/schemas/AdminPaymentStatus"
         commission_amount:
@@ -6823,6 +6866,8 @@ components:
               type: boolean
             consent_at:
               $ref: "#/components/schemas/Timestamp"
+            source_lead_id:
+              $ref: "#/components/schemas/Id"
             suggested_subsidy:
               $ref: "#/components/schemas/Money"
             rejected_note:
@@ -7281,6 +7326,9 @@ components:
                 type: string
             note:
               type: string
+            customer_id:
+              $ref: "#/components/schemas/Id"
+              description: The converted customer, visible to company admins.
             updated_at:
               $ref: "#/components/schemas/Timestamp"
 

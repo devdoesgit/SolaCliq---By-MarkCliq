@@ -22,7 +22,7 @@ Status: `planned` → `spec` (spec written, under review) → `building` →
 | F1 | Accounts and login | done (app, website, backend; SMTP with the first deploy); sign-up takeover QA-27 fixed 2026-11-22 (code first) |
 | F2 | Company registration and MarkCliq review | done (app form, backend; review through the API, no website page; GST lookup API later) |
 | F3 | Team: org admin creates worker and agent accounts | done (app, backend, website Team page 2026-11-22) |
-| F4 | Customers and install stages | building (admin website built 2026-11-22; Sales: register, customers list and detail, fix a returned document; endpoints await owner review; spec to write) |
+| F4 | Customers and install stages | app registration and KYC review built. Dashboard registration and document replacement added 2026-12-11. [Customer registration](features/F4-customer-registration.md) |
 | F5 | Documents | built: up to 5 files per document, 50 MB each (`features/F5-documents.md`); not yet run on a phone or real R2 |
 | F6 | Worker jobs and geotagged installation photos | building (admin website built 2026-11-22; worker screens on the mock; spec and endpoints await owner review) |
 | F7 | Expenses and the approvals queue | building (admin expenses built 2026-11-22, queue screen is W5; worker: log, sent, list, detail, replace receipt; spec to write) |
@@ -38,7 +38,7 @@ Status: `planned` → `spec` (spec written, under review) → `building` →
 | F17 | Attendance | built: backend and app done 2026-11-22 (offline tap checked on the emulator against the real API); website pages built 2026-11-22 (W6) (`features/F17-attendance.md`) |
 | F18 | Account deletion, KYC retention, notices | built 2026-11-22; retention off until switched on; defaults to confirm (`features/F18-data-rights.md`) |
 | F19 | Stage templates per company | built 2026-11-23: backend, website editor, New task fills from it, app shows the company's names. 2026-12-07: 1 to 20 stages per company, each project keeps its own copy; backend and website built and tested, not yet released (`features/F19-stage-templates.md`) |
-| F20 | Landing-page leads | built 2026-11-23: lead key and intake, website Leads, agents' leads in the app (`features/F20-leads.md`) |
+| F20 | Landing-page leads | built 2026-11-23: lead intake, assignment and follow-up. Dashboard conversion from won leads added 2026-12-11. [Leads](features/F20-leads.md) |
 | F21 | Editing a team member | built 2026-11-23: role and pay type, resend invite; people keep editing their own details (`features/F21-team-edit.md`) |
 | F22 | MarkCliq's company review (website) | built 2026-11-25: Companies list by status, a company's page, approve, reject with a reason, suspend, restore (`features/F22-platform-companies.md`) |
 | F23 | Client demo APK | built 2026-11-27: separate demo identity, offline local fixtures and illustrative personas/scenarios (`features/F23-client-demo.md`) |

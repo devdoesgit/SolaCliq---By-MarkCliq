@@ -41,7 +41,7 @@ use crate::{
         template::{self as t, Badge, EmailPage, Step, Tone},
     },
     notify,
-    org::{Agents, OrgMember, PayType, Role, WorkersAndCustomers},
+    org::{Admins, AdminsAndAgents, Agents, OrgMember, PayType, Role, Roles, WorkersAndCustomers},
     routes::{
         quotes::RoofType,
         tasks::{Person, TaskNote},
@@ -60,6 +60,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         .routes(routes!(list_my_customers))
         .routes(routes!(get_my_customer))
         .routes(routes!(replace_customer_document))
+        .routes(routes!(admin_replace_customer_document))
         .routes(routes!(list_my_documents))
 }
 
@@ -208,6 +209,7 @@ pub struct CustomerRegistrationCreate {
     // Commission agents only, paise.
     pub commission: Option<i64>,
     pub commission_note: Option<String>,
+    pub lead_id: Option<Uuid>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -781,21 +783,40 @@ async fn load(
 )]
 async fn submit_customer_registration(
     State(state): State<AppState>,
-    agent: OrgMember<Agents>,
+    member: OrgMember<AdminsAndAgents>,
     key: IdempotencyKey,
     ApiJson(req): ApiJson<CustomerRegistrationCreate>,
 ) -> ApiResult<Response> {
-    let request = format!("POST /api/v1/orgs/{}/customer-registrations", agent.org_id);
-    if let Some(done) = idempotency::replay(&state.db, agent.user_id, key, &request).await? {
+    let office = member.role == Role::OrgAdmin;
+    if req.lead_id.is_some() && !office {
+        return Err(ApiError::new(
+            StatusCode::FORBIDDEN,
+            "lead.admin_only",
+            "Only office staff can convert a lead",
+        ));
+    }
+    let mut request = format!("POST /api/v1/orgs/{}/customer-registrations", member.org_id);
+    if let Some(lead_id) = req.lead_id {
+        request.push_str(&format!(" lead {lead_id}"));
+    }
+    let mut tx = member.begin(&state.db).await?;
+    // Serialize retries before checking files, which the first save may have attached.
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))")
+        .bind(format!("registration:{}:{}", member.user_id, key.0))
+        .execute(&mut *tx)
+        .await?;
+    if let Some(done) = idempotency::replay(&mut *tx, member.user_id, key, &request).await? {
         return Ok(done);
     }
-    let v = check(&req, agent.pay_type)?;
-    let mut tx = agent.begin(&state.db).await?;
+    let v = check(&req, member.pay_type)?;
+    if let Some(lead_id) = req.lead_id {
+        lock_won_lead(&mut tx, member.org_id, lead_id).await?;
+    }
 
     // 2. Already a customer here: who registered them, and when.
     let existing: Option<(String, Option<String>, DateTime<Utc>)> = sqlx::query_as(
         "SELECT c.reference, u.name, c.created_at FROM customers c
-         LEFT JOIN users u ON u.id = c.registered_by
+         LEFT JOIN users u ON u.id = coalesce(c.registered_by, c.office_registrar_id)
          WHERE c.email = $1 OR c.phone = $2 OR c.consumer_number = $3
          ORDER BY c.created_at LIMIT 1",
     )
@@ -817,8 +838,8 @@ async fn submit_customer_registration(
         uploads::attach(
             &mut tx,
             state.storage.as_ref(),
-            agent.org_id,
-            agent.user_id,
+            member.org_id,
+            member.user_id,
             f.upload_id,
             UploadPurpose::Kyc,
             "documents",
@@ -860,14 +881,14 @@ async fn submit_customer_registration(
     )
     .bind(Uuid::now_v7())
     .bind(user_id)
-    .bind(agent.org_id)
+    .bind(member.org_id)
     .fetch_optional(&mut *tx)
     .await?;
     if joined.is_none() {
         let role: Role =
             sqlx::query_scalar("SELECT role FROM memberships WHERE user_id = $1 AND org_id = $2")
                 .bind(user_id)
-                .bind(agent.org_id)
+                .bind(member.org_id)
                 .fetch_one(&mut *tx)
                 .await?;
         return Err(duplicate(format!(
@@ -883,26 +904,27 @@ async fn submit_customer_registration(
 
     // 4. The customer, documents and commission.
     let id = Uuid::now_v7();
-    let reference = counter::next(&mut tx, agent.org_id, "SC").await?;
+    let reference = counter::next(&mut tx, member.org_id, "SC").await?;
     sqlx::query(
         "INSERT INTO customers (id, org_id, reference, name, phone, address, system_kw,
                                 registered_by, user_id, email, city, pin_code, state, discom,
                                 consumer_number, sanctioned_load_kw, connection_type, roof,
                                 subsidy, consent_at, kyc_status,
-                                commission, commission_note, commission_status, lat, lng)
+                                commission, commission_note, commission_status, lat, lng,
+                                office_registrar_id, source_lead_id)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
                  $18, $19, now(), 'in_review', $20, $21,
                  CASE WHEN $20::bigint IS NULL THEN NULL ELSE 'in_review'::commission_status END,
-                 $22, $23)",
+                 $22, $23, $24, $25)",
     )
     .bind(id)
-    .bind(agent.org_id)
+    .bind(member.org_id)
     .bind(&reference)
     .bind(&v.name)
     .bind(&v.phone)
     .bind(&v.address)
     .bind(req.proposed_kw)
-    .bind(agent.user_id)
+    .bind((!office).then_some(member.user_id))
     .bind(user_id)
     .bind(&v.email)
     .bind(&v.city)
@@ -918,6 +940,8 @@ async fn submit_customer_registration(
     .bind(&v.commission_note)
     .bind(req.lat)
     .bind(req.lng)
+    .bind(office.then_some(member.user_id))
+    .bind(req.lead_id)
     .execute(&mut *tx)
     .await
     .map_err(|e| {
@@ -935,25 +959,25 @@ async fn submit_customer_registration(
              VALUES ($1, $2, $3, $4, $5)",
         )
         .bind(document_id)
-        .bind(agent.org_id)
+        .bind(member.org_id)
         .bind(id)
         .bind(d.kind)
-        .bind(agent.user_id)
+        .bind(member.user_id)
         .execute(&mut *tx)
         .await?;
-        add_files(&mut tx, agent.org_id, document_id, &d.files).await?;
+        add_files(&mut tx, member.org_id, document_id, &d.files).await?;
     }
 
     let (org_name, agent_name): (String, String) =
         sqlx::query_as("SELECT o.name, u.name FROM orgs o, users u WHERE o.id = $1 AND u.id = $2")
-            .bind(agent.org_id)
-            .bind(agent.user_id)
+            .bind(member.org_id)
+            .bind(member.user_id)
             .fetch_one(&mut *tx)
             .await?;
 
     notify::add_for_admins(
         &mut tx,
-        agent.org_id,
+        member.org_id,
         notify::Kind::KycSubmitted,
         "KYC to check",
         &format!("{} · from {agent_name}", v.name),
@@ -971,7 +995,7 @@ async fn submit_customer_registration(
     .map_err(|_| ApiError::internal())?;
     if !idempotency::save(
         &mut tx,
-        agent.user_id,
+        member.user_id,
         key,
         &request,
         StatusCode::CREATED,
@@ -980,13 +1004,13 @@ async fn submit_customer_registration(
     .await?
     {
         drop(tx);
-        return idempotency::replay(&state.db, agent.user_id, key, &request)
+        return idempotency::replay(&state.db, member.user_id, key, &request)
             .await?
             .ok_or_else(ApiError::internal);
     }
     tx.commit().await?;
 
-    tracing::info!(org_id = %agent.org_id, customer_id = %id, %reference, "customer registered");
+    tracing::info!(org_id = %member.org_id, customer_id = %id, %reference, "customer registered");
     state.mailer.send(welcome_email(&Welcome {
         to: &v.email,
         name: &v.name,
@@ -997,6 +1021,40 @@ async fn submit_customer_registration(
         set_up,
     }));
     Ok((StatusCode::CREATED, Json(body)).into_response())
+}
+
+async fn lock_won_lead(conn: &mut PgConnection, org: Uuid, lead: Uuid) -> ApiResult<()> {
+    use super::leads::LeadStatus;
+
+    let status: LeadStatus =
+        sqlx::query_scalar("SELECT status FROM leads WHERE org_id = $1 AND id = $2 FOR UPDATE")
+            .bind(org)
+            .bind(lead)
+            .fetch_optional(&mut *conn)
+            .await?
+            .ok_or_else(ApiError::not_found)?;
+    let converted: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM customers WHERE org_id = $1 AND source_lead_id = $2)",
+    )
+    .bind(org)
+    .bind(lead)
+    .fetch_one(conn)
+    .await?;
+    if converted {
+        return Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "lead.already_converted",
+            "This lead already has a customer. Open the customer from the lead page.",
+        ));
+    }
+    if status != LeadStatus::Won {
+        return Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "lead.not_won",
+            "Mark the lead won before converting it.",
+        ));
+    }
+    Ok(())
 }
 
 /*
@@ -1111,15 +1169,59 @@ async fn replace_customer_document(
     ApiJson(req): ApiJson<DocumentReplace>,
 ) -> ApiResult<Json<CustomerDetail>> {
     let mut tx = agent.begin(&state.db).await?;
-    let mine: bool = sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM customers WHERE id = $1 AND registered_by = $2)",
+    replace_returned_document(&state, &mut tx, &agent, &path, req).await?;
+    let customer = load(&mut tx, agent.user_id, path.customer_id).await?;
+    tx.commit().await?;
+    Ok(Json(customer))
+}
+
+#[utoipa::path(
+    put,
+    path = "/orgs/{org_id}/admin/customers/{customer_id}/documents/{kind}",
+    operation_id = "adminReplaceCustomerDocument",
+    tag = "customers",
+    params(("org_id" = Uuid, Path), ("customer_id" = Uuid, Path), ("kind" = KycKind, Path)),
+    request_body = DocumentReplace,
+    responses(
+        (status = 204, description = "Document replaced."),
+        (status = 401, description = "Sign in required."),
+        (status = 403, description = "Company admins only."),
+        (status = 404, description = "Customer not found."),
+        (status = 409, description = "The document is not awaiting replacement."),
+        (status = 422, description = "Invalid files."),
+    ),
+)]
+async fn admin_replace_customer_document(
+    State(state): State<AppState>,
+    admin: OrgMember<Admins>,
+    ApiPath(path): ApiPath<DocumentPath>,
+    ApiJson(req): ApiJson<DocumentReplace>,
+) -> ApiResult<StatusCode> {
+    let mut tx = admin.begin(&state.db).await?;
+    replace_returned_document(&state, &mut tx, &admin, &path, req).await?;
+    tx.commit().await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+async fn replace_returned_document<R: Roles>(
+    state: &AppState,
+    tx: &mut PgConnection,
+    member: &OrgMember<R>,
+    path: &DocumentPath,
+    req: DocumentReplace,
+) -> ApiResult<()> {
+    let status: KycStatus = sqlx::query_scalar(
+        "SELECT kyc_status FROM customers WHERE org_id = $1 AND id = $2
+         AND ($3::uuid IS NULL OR registered_by = $3) FOR UPDATE",
     )
+    .bind(member.org_id)
     .bind(path.customer_id)
-    .bind(agent.user_id)
-    .fetch_one(&mut *tx)
-    .await?;
-    if !mine {
-        return Err(ApiError::not_found());
+    .bind((member.role == Role::Agent).then_some(member.user_id))
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(ApiError::not_found)?;
+    if !matches!(status, KycStatus::NeedsFix | KycStatus::InReview) {
+        return Err(locked());
     }
     let document: Option<(Uuid, DocumentStatus)> = sqlx::query_as(
         "SELECT id, status FROM documents WHERE customer_id = $1 AND kind = $2 FOR UPDATE",
@@ -1134,10 +1236,10 @@ async fn replace_customer_document(
     check_files("files", &req.files)?;
     for f in &req.files {
         uploads::attach(
-            &mut tx,
+            &mut *tx,
             state.storage.as_ref(),
-            agent.org_id,
-            agent.user_id,
+            member.org_id,
+            member.user_id,
             f.upload_id,
             UploadPurpose::Kyc,
             "files",
@@ -1148,17 +1250,17 @@ async fn replace_customer_document(
         "UPDATE document_files SET replaced_at = now()
          WHERE org_id = $1 AND document_id = $2 AND replaced_at IS NULL",
     )
-    .bind(agent.org_id)
+    .bind(member.org_id)
     .bind(document_id)
     .execute(&mut *tx)
     .await?;
-    add_files(&mut tx, agent.org_id, document_id, &req.files).await?;
+    add_files(&mut *tx, member.org_id, document_id, &req.files).await?;
     sqlx::query(
         "UPDATE documents SET status = 'in_review', uploaded_by = $2, updated_at = now()
          WHERE id = $1",
     )
     .bind(document_id)
-    .bind(agent.user_id)
+    .bind(member.user_id)
     .execute(&mut *tx)
     .await?;
     let fixed = sqlx::query(
@@ -1179,8 +1281,8 @@ async fn replace_customer_document(
             .fetch_one(&mut *tx)
             .await?;
         notify::add_for_admins(
-            &mut tx,
-            agent.org_id,
+            &mut *tx,
+            member.org_id,
             notify::Kind::KycSubmitted,
             "KYC fixed",
             &name,
@@ -1191,9 +1293,7 @@ async fn replace_customer_document(
         )
         .await?;
     }
-    let customer = load(&mut tx, agent.user_id, path.customer_id).await?;
-    tx.commit().await?;
-    Ok(Json(customer))
+    Ok(())
 }
 
 #[derive(sqlx::FromRow)]
@@ -1235,7 +1335,7 @@ async fn list_my_documents(
     let (rows, uploaded_by): (Vec<DocRow>, Option<String>) = match member.role {
         Role::Customer => {
             let customer: Option<(Uuid, Option<String>)> = sqlx::query_as(
-                "SELECT c.id, u.name FROM customers c LEFT JOIN users u ON u.id = c.registered_by
+                "SELECT c.id, u.name FROM customers c LEFT JOIN users u ON u.id = coalesce(c.registered_by, c.office_registrar_id)
                  WHERE c.user_id = $1 ORDER BY c.created_at DESC LIMIT 1",
             )
             .bind(member.user_id)

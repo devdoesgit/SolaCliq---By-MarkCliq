@@ -41,8 +41,10 @@ who has it and where it stands, the moment the person submits the form.
   sees the lead in the app (Leads, from their Home), with a call button.
 - **The agent** can change the status and note of their own leads, not
   anyone else's, and can't reassign.
-- **Won:** the agent or admin registers the customer the normal way
-  (F4). A lead isn't turned into a customer automatically.
+- **Won:** a company admin can open a prefilled customer registration
+  from the lead. Submitting it links the customer and leaves the lead
+  and its quotations available. The agent can still register customers
+  through the app. [Customer registration](F4-customer-registration.md)
 - **Delete:** the admin can delete a lead (a person asking to be
   forgotten). Nothing else deletes it.
 - **Admins** see a count of new leads in the sidebar, and a

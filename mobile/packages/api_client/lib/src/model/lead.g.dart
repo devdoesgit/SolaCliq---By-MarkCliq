@@ -43,6 +43,8 @@ abstract class _$LeadCWProxy {
 
   Lead note(String? note);
 
+  Lead customerId(String? customerId);
+
   Lead updatedAt(DateTime? updatedAt);
 
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `Lead(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
@@ -70,6 +72,7 @@ abstract class _$LeadCWProxy {
     String? pageUrl,
     Map<String, String> extra,
     String? note,
+    String? customerId,
     DateTime? updatedAt,
   });
 }
@@ -135,6 +138,9 @@ class _$LeadCWProxyImpl implements _$LeadCWProxy {
   Lead note(String? note) => this(note: note);
 
   @override
+  Lead customerId(String? customerId) => this(customerId: customerId);
+
+  @override
   Lead updatedAt(DateTime? updatedAt) => this(updatedAt: updatedAt);
 
   @override
@@ -163,6 +169,7 @@ class _$LeadCWProxyImpl implements _$LeadCWProxy {
     Object? pageUrl = const $CopyWithPlaceholder(),
     Object? extra = const $CopyWithPlaceholder(),
     Object? note = const $CopyWithPlaceholder(),
+    Object? customerId = const $CopyWithPlaceholder(),
     Object? updatedAt = const $CopyWithPlaceholder(),
   }) {
     return Lead(
@@ -238,6 +245,10 @@ class _$LeadCWProxyImpl implements _$LeadCWProxy {
           ? _value.note
           // ignore: cast_nullable_to_non_nullable
           : note as String?,
+      customerId: customerId == const $CopyWithPlaceholder()
+          ? _value.customerId
+          // ignore: cast_nullable_to_non_nullable
+          : customerId as String?,
       updatedAt: updatedAt == const $CopyWithPlaceholder()
           ? _value.updatedAt
           // ignore: cast_nullable_to_non_nullable
@@ -300,6 +311,7 @@ Lead _$LeadFromJson(Map<String, dynamic> json) => $checkedCreate(
         (v) => Map<String, String>.from(v as Map),
       ),
       note: $checkedConvert('note', (v) => v as String?),
+      customerId: $checkedConvert('customer_id', (v) => v as String?),
       updatedAt: $checkedConvert(
         'updated_at',
         (v) => v == null ? null : DateTime.parse(v as String),
@@ -316,6 +328,7 @@ Lead _$LeadFromJson(Map<String, dynamic> json) => $checkedCreate(
     'monthlyBill': 'monthly_bill',
     'roofType': 'roof_type',
     'pageUrl': 'page_url',
+    'customerId': 'customer_id',
     'updatedAt': 'updated_at',
   },
 );
@@ -339,6 +352,7 @@ Map<String, dynamic> _$LeadToJson(Lead instance) => <String, dynamic>{
   'page_url': ?instance.pageUrl,
   'extra': instance.extra,
   'note': ?instance.note,
+  'customer_id': ?instance.customerId,
   'updated_at': ?instance.updatedAt?.toIso8601String(),
 };
 

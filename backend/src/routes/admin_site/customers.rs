@@ -78,6 +78,8 @@ pub struct AdminCustomerSummary {
     pub stage: Option<AdminStage>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub agent_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub office_registrar: Option<String>,
     // Where the advance is, once there's a price.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub advance_status: Option<PaymentStatus>,
@@ -106,6 +108,7 @@ struct SummaryRow {
     #[sqlx(flatten)]
     project: ProjectStage,
     agent_name: Option<String>,
+    office_registrar: Option<String>,
     advance_status: Option<PaymentStatus>,
     commission_amount: Option<i64>,
     created_at: DateTime<Utc>,
@@ -123,6 +126,7 @@ fn summary(r: SummaryRow, stages: &Stages) -> AdminCustomerSummary {
         system_kw: r.system_kw,
         kyc_status: r.kyc_status,
         agent_name: r.agent_name,
+        office_registrar: r.office_registrar,
         advance_status: r.advance_status,
         commission_amount: r.commission_amount,
         created_at: r.created_at,
@@ -218,6 +222,8 @@ pub struct Registration {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub consent_at: Option<DateTime<Utc>>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub source_lead_id: Option<Uuid>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub rejected_note: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub handed_over_on: Option<NaiveDate>,
@@ -243,13 +249,14 @@ macro_rules! select_summary {
                     c.system_kw, c.kyc_status, c.stage_index, ",
             project_stage!("coalesce(c.stage_index, 1)"),
             ",
-                    a.name AS agent_name, c.created_at,
+                    a.name AS agent_name, office.name AS office_registrar, c.created_at,
                     c.commission AS commission_amount,
                     (SELECT p.status FROM install_payments p
                      JOIN installs i ON i.id = p.install_id
                      WHERE i.customer_id = c.id AND p.position = 0) AS advance_status
              FROM customers c JOIN orgs o ON o.id = c.org_id
-             LEFT JOIN users a ON a.id = c.registered_by ",
+             LEFT JOIN users a ON a.id = c.registered_by
+             LEFT JOIN users office ON office.id = c.office_registrar_id ",
             $($rest)+
         )
     };
@@ -358,7 +365,7 @@ async fn get_customer(
     let registration: Registration = sqlx::query_as(
         "SELECT c.email, c.address, c.city, c.pin_code, c.state, c.discom, c.consumer_number,
                 c.sanctioned_load_kw, c.connection_type, c.roof, c.lat, c.lng,
-                c.subsidy AS subsidy_requested, c.consent_at, c.rejected_note, i.handed_over_on
+                c.subsidy AS subsidy_requested, c.consent_at, c.source_lead_id, c.rejected_note, i.handed_over_on
          FROM customers c LEFT JOIN installs i ON i.customer_id = c.id
          WHERE c.org_id = $1 AND c.id = $2",
     )

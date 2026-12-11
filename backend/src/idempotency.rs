@@ -31,7 +31,7 @@ use axum::{
     http::{StatusCode, request::Parts},
     response::{IntoResponse, Response},
 };
-use sqlx::{PgConnection, PgPool};
+use sqlx::{PgConnection, PgExecutor};
 use uuid::Uuid;
 
 use crate::error::{ApiError, ApiResult};
@@ -65,8 +65,8 @@ impl<S: Send + Sync> FromRequestParts<S> for IdempotencyKey {
     The stored response for this key, if the request already ran. 422
     when the key was used for a different request
 */
-pub async fn replay(
-    db: &PgPool,
+pub async fn replay<'e>(
+    db: impl PgExecutor<'e>,
     user_id: Uuid,
     key: IdempotencyKey,
     request: &str,

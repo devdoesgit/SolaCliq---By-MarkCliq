@@ -1,7 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
-import { useNavigate, useParams } from 'react-router';
-import { api } from '../../api/client';
-import { unwrap } from '../../api/problem';
+import { Link, useNavigate, useParams } from 'react-router';
 import type { LeadStatus } from '../../api/types';
 import { useAgents } from '../../app/data';
 import { useOrg } from '../../app/org';
@@ -17,6 +14,7 @@ import {
 import { formatDateTime, formatWhen } from '../../lib/format';
 import { QuoteList } from '../quotations/QuotationsPage';
 import { LEAD } from '../../lib/labels';
+import { useLead } from './queries';
 import {
   ChooseAgentDialog,
   DeleteLeadDialog,
@@ -33,16 +31,7 @@ export function LeadPage() {
   const { orgId, to } = useOrg();
   const navigate = useNavigate();
   const agents = useAgents(orgId);
-  const lead = useQuery({
-    queryKey: ['org', orgId, 'lead', leadId],
-    queryFn: ({ signal }) =>
-      unwrap(
-        api.GET('/orgs/{org_id}/leads/{lead_id}', {
-          params: { path: { org_id: orgId, lead_id: leadId } },
-          signal,
-        }),
-      ),
-  });
+  const lead = useLead(orgId, leadId);
 
   return (
     <QueryState query={lead}>
@@ -52,13 +41,27 @@ export function LeadPage() {
             title={l.name}
             meta={`Leads / ${l.source} · ${formatWhen(l.received_at)}`}
             back={{ to: to('leads'), label: 'All leads' }}
+            actions={
+              l.customer_id ? (
+                <Link className="sc-btn sc-btn-secondary" to={to(`customers/${l.customer_id}`)}>
+                  Open customer
+                </Link>
+              ) : l.status === 'won' ? (
+                <Link className="sc-btn sc-btn-primary" to={to(`leads/${l.id}/convert`)}>
+                  Convert to customer
+                </Link>
+              ) : undefined
+            }
           />
           <section className="lead-overview" aria-label="Lead overview">
             <div className="lead-overview-note">
               <span className="eyebrow">Note from the office</span>
               <p>{l.note?.trim() || 'No note added yet.'}</p>
             </div>
-            <a className="sc-btn sc-btn-primary" href={`tel:+91${l.phone}`}>
+            <a
+              className={`sc-btn ${l.status === 'won' || l.customer_id ? 'sc-btn-secondary' : 'sc-btn-primary'}`}
+              href={`tel:+91${l.phone}`}
+            >
               <Icon name="phone" size={16} />
               <span>Call {l.phone}</span>
             </a>
@@ -94,7 +97,10 @@ export function LeadPage() {
                   <h2 className="card-title">Where it stands</h2>
                   <StatusPill {...LEAD[l.status]} />
                 </div>
-                <a className="sc-btn sc-btn-primary sc-btn-block" href={`tel:+91${l.phone}`}>
+                <a
+                  className={`sc-btn sc-btn-block ${l.status === 'won' || l.customer_id ? 'sc-btn-secondary' : 'sc-btn-primary'}`}
+                  href={`tel:+91${l.phone}`}
+                >
                   <Icon name="phone" size={16} />
                   <span>Call {l.phone}</span>
                 </a>

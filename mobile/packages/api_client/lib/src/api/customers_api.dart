@@ -23,6 +23,99 @@ class CustomersApi {
 
   const CustomersApi(this._dio);
 
+  /// Replace a returned KYC document from the dashboard
+  /// Company admins only. The new files go back into review.
+  ///
+  /// Parameters:
+  /// * [orgId] - The org the request is for; the caller needs a membership in it. Every `/orgs/{org_id}/...` request answers 403 with `org.not_member` (no membership, or it was removed), `org.role_not_allowed` (the endpoint is for another role), `org.pending` (MarkCliq hasn't approved the company yet), `org.suspended` or `org.rejected`. A company that isn't active gives its members none of its data, only its name and status in `/me`, so the app shows a message.
+  /// * [customerId]
+  /// * [kind]
+  /// * [documentReplace]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future]
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<void>> adminReplaceCustomerDocument({
+    required String orgId,
+    required String customerId,
+    required KycKind kind,
+    required DocumentReplace documentReplace,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path =
+        r'/orgs/{org_id}/admin/customers/{customer_id}/documents/{kind}'
+            .replaceAll(
+              '{'
+              r'org_id'
+              '}',
+              orgId.toString(),
+            )
+            .replaceAll(
+              '{'
+              r'customer_id'
+              '}',
+              customerId.toString(),
+            )
+            .replaceAll(
+              '{'
+              r'kind'
+              '}',
+              kind.toString(),
+            );
+    final _options = Options(
+      method: r'PUT',
+      headers: <String, dynamic>{...?headers},
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'apiKey',
+            'name': 'cookie',
+            'keyName': 'solacliq_session',
+            'where': '',
+          },
+          {'type': 'http', 'scheme': 'bearer', 'name': 'bearer'},
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      _bodyData = jsonEncode(documentReplace);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(_dio.options, _path),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    return _response;
+  }
+
   /// One customer the caller registered
   /// Its KYC, install progress, advance and commission.
   ///
@@ -330,8 +423,8 @@ class CustomersApi {
     );
   }
 
-  /// An agent registers a customer with their KYC
-  /// Agents only. Submits details, site, connection and KYC documents for the org admin to approve. On submission the customer&#39;s account is created, with no password (or an existing one linked), and they are emailed at once: who registered them, what was registered, and how to set up the app to follow their install. The admin then verifies or rejects it; the customer sees the status in the app. Required documents: Aadhaar, PAN, electricity bill, land document and signature (&#x60;registration.document_required&#x60;, 422, naming the kind); bank proof too when the subsidy is on (&#x60;registration.bank_proof_required&#x60;, 422). Roof photo and name change are optional. Each kind once; each file an upload of this company (purpose &#x60;kyc&#x60;), checked in storage. 409 &#x60;registration.duplicate&#x60; when the company already has this customer (same email, phone or consumer number), or the person is already in the company in another role; the detail says who registered them and when.
+  /// Register a customer with their KYC
+  /// Company admins and sales agents. Admins can optionally convert a won lead by supplying its ID. Each lead may be linked to one customer in its company. Submits details, site, connection and KYC documents for the org admin to approve. On submission the customer&#39;s account is created, with no password (or an existing one linked), and they are emailed at once: who registered them, what was registered, and how to set up the app to follow their install. The admin then verifies or rejects it; the customer sees the status in the app. Required documents: Aadhaar, PAN, electricity bill, land document and signature (&#x60;registration.document_required&#x60;, 422, naming the kind); bank proof too when the subsidy is on (&#x60;registration.bank_proof_required&#x60;, 422). Roof photo and name change are optional. Each kind once; each file an upload of this company (purpose &#x60;kyc&#x60;), checked in storage. 409 &#x60;registration.duplicate&#x60; when the company already has this customer (same email, phone or consumer number), or the person is already in the company in another role; the detail says who registered them and when.
   ///
   /// Parameters:
   /// * [idempotencyKey] - Unique per logical write (UUID). Sent on writes from the mobile app so a retry after a lost response never creates a duplicate.

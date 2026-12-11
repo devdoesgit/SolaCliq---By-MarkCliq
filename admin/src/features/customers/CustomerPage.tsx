@@ -32,6 +32,7 @@ import {
   StageDialog,
   VerifyDialog,
 } from './CustomerDialogs';
+import { ReplaceKycDialog } from './ReplaceKycDialog';
 
 /*
   W2: one person, in the design's two shapes
@@ -80,7 +81,7 @@ function NewCustomer({ customer: c }: { customer: Customer }) {
         meta={[
           'Customers',
           deciding ? 'New requests' : KYC[c.kyc_status].label,
-          c.agent_name && `added by ${c.agent_name}`,
+          (c.office_registrar ?? c.agent_name) && `added by ${c.office_registrar ?? c.agent_name}`,
         ]
           .filter(Boolean)
           .join(' / ')}
@@ -91,8 +92,8 @@ function NewCustomer({ customer: c }: { customer: Customer }) {
           {c.kyc_status === 'needs_fix' && (
             <Notice
               tone="warning"
-              title="Waiting for the agent to send a document again"
-              body="You can verify once every document sent back has been replaced."
+              title="A document needs a replacement"
+              body="Upload a new copy below. You can verify after every returned document is replaced."
             />
           )}
           {c.kyc_status === 'rejected' && (
@@ -348,6 +349,21 @@ function Documents({ customer: c }: { customer: Customer }) {
                   )}
                 />
               )}
+              {canReturn && d.status === 'needs_fix' && (
+                <DialogButton
+                  key={`replace-${d.updated_at}`}
+                  label="Upload replacement"
+                  compact
+                  dialog={(close) => (
+                    <ReplaceKycDialog
+                      customerId={c.id}
+                      kind={d.kind}
+                      title={d.title}
+                      onClose={close}
+                    />
+                  )}
+                />
+              )}
             </li>
           ))}
         </ul>
@@ -357,10 +373,19 @@ function Documents({ customer: c }: { customer: Customer }) {
 }
 
 function Details({ customer: c }: { customer: Customer }) {
+  const { to } = useOrg();
   return (
     <Section title="Customer">
       <Facts
         items={[
+          [
+            'Source lead',
+            c.source_lead_id ? (
+              <Link className="row-link" to={to(`leads/${c.source_lead_id}`)}>
+                Open lead
+              </Link>
+            ) : undefined,
+          ],
           ['Name', c.name],
           ['Mobile', c.phone && <a href={`tel:+91${c.phone}`}>{c.phone}</a>],
           ['Email', c.email],

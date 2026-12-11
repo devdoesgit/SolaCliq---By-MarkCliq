@@ -128,10 +128,11 @@ Class | Method | HTTP request | Description
 [*AuthApi*](doc/AuthApi.md) | [**resetPassword**](doc/AuthApi.md#resetpassword) | **POST** /auth/password/reset | Set a new password with the reset code
 [*AuthApi*](doc/AuthApi.md) | [**signup**](doc/AuthApi.md#signup) | **POST** /auth/signup | Start signing up (email a code)
 [*AuthApi*](doc/AuthApi.md) | [**verifySignup**](doc/AuthApi.md#verifysignup) | **POST** /auth/signup/verify | Prove the inbox with the code
+[*CustomersApi*](doc/CustomersApi.md) | [**adminReplaceCustomerDocument**](doc/CustomersApi.md#adminreplacecustomerdocument) | **PUT** /orgs/{org_id}/admin/customers/{customer_id}/documents/{kind} | Replace a returned KYC document from the dashboard
 [*CustomersApi*](doc/CustomersApi.md) | [**getMyCustomer**](doc/CustomersApi.md#getmycustomer) | **GET** /orgs/{org_id}/my-customers/{customer_id} | One customer the caller registered
 [*CustomersApi*](doc/CustomersApi.md) | [**listMyCustomers**](doc/CustomersApi.md#listmycustomers) | **GET** /orgs/{org_id}/my-customers | The customers the caller registered, newest first
 [*CustomersApi*](doc/CustomersApi.md) | [**replaceCustomerDocument**](doc/CustomersApi.md#replacecustomerdocument) | **PUT** /orgs/{org_id}/my-customers/{customer_id}/documents/{kind} | Send a clearer copy of a document the admin sent back
-[*CustomersApi*](doc/CustomersApi.md) | [**submitCustomerRegistration**](doc/CustomersApi.md#submitcustomerregistration) | **POST** /orgs/{org_id}/customer-registrations | An agent registers a customer with their KYC
+[*CustomersApi*](doc/CustomersApi.md) | [**submitCustomerRegistration**](doc/CustomersApi.md#submitcustomerregistration) | **POST** /orgs/{org_id}/customer-registrations | Register a customer with their KYC
 [*ExpensesApi*](doc/ExpensesApi.md) | [**createExpense**](doc/ExpensesApi.md#createexpense) | **POST** /orgs/{org_id}/expenses | Log an expense for the admin to approve
 [*ExpensesApi*](doc/ExpensesApi.md) | [**getExpense**](doc/ExpensesApi.md#getexpense) | **GET** /orgs/{org_id}/expenses/{expense_id} | One of the caller&#39;s expenses
 [*ExpensesApi*](doc/ExpensesApi.md) | [**listMyExpenses**](doc/ExpensesApi.md#listmyexpenses) | **GET** /orgs/{org_id}/expenses | The caller&#39;s recent expenses in this company

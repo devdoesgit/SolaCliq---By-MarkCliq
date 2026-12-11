@@ -61,6 +61,8 @@ class CustomerRegistrationCreate {
     this.commission,
 
     this.commissionNote,
+
+    this.leadId,
   });
 
   @JsonKey(name: r'name', required: true, includeIfNull: false)
@@ -135,6 +137,10 @@ class CustomerRegistrationCreate {
   @JsonKey(name: r'commission_note', required: false, includeIfNull: false)
   final String? commissionNote;
 
+  /// Company admins only. Link this won lead when submitting the registration.
+  @JsonKey(name: r'lead_id', required: false, includeIfNull: false)
+  final String? leadId;
+
   bool operator ==(Object other) {
     return identical(this, other) ||
         other is CustomerRegistrationCreate &&
@@ -161,6 +167,7 @@ class CustomerRegistrationCreate {
                 consent,
                 commission,
                 commissionNote,
+                leadId,
               ],
               [
                 other.name,
@@ -183,6 +190,7 @@ class CustomerRegistrationCreate {
                 other.consent,
                 other.commission,
                 other.commissionNote,
+                other.leadId,
               ],
             );
   }
@@ -211,6 +219,7 @@ class CustomerRegistrationCreate {
         consent,
         commission,
         commissionNote,
+        leadId,
       ]);
 
   factory CustomerRegistrationCreate.fromJson(Map<String, dynamic> json) =>
