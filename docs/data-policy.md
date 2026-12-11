@@ -137,6 +137,10 @@ Privacy Policy, and log the decision in `decisions.md`.
   lead at any time (someone asking to be forgotten). Only that
   company's admin, and the Sales Agent the admin gives it to, see it.
   MarkCliq's landing page only passes it on.
+- On dashboard conversion, the company admin confirms separate consent
+  for installation and KYC. The resulting customer and its documents
+  follow the customer retention policy. Deleting the lead clears the
+  link from the customer record.
 - **The key** the landing page sends with is the company's, stored only
   as a hash; making a new one stops the old one.
 - **Open:** how long a company keeps a lead nobody followed up (today:

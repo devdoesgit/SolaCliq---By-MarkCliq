@@ -56,6 +56,8 @@ class Lead {
 
     this.note,
 
+    this.customerId,
+
     this.updatedAt,
   });
 
@@ -118,6 +120,10 @@ class Lead {
   @JsonKey(name: r'note', required: false, includeIfNull: false)
   final String? note;
 
+  /// The converted customer, visible to company admins.
+  @JsonKey(name: r'customer_id', required: false, includeIfNull: false)
+  final String? customerId;
+
   /// ISO 8601, UTC.
   @JsonKey(name: r'updated_at', required: false, includeIfNull: false)
   final DateTime? updatedAt;
@@ -146,6 +152,7 @@ class Lead {
                 pageUrl,
                 extra,
                 note,
+                customerId,
                 updatedAt,
               ],
               [
@@ -167,6 +174,7 @@ class Lead {
                 other.pageUrl,
                 other.extra,
                 other.note,
+                other.customerId,
                 other.updatedAt,
               ],
             );
@@ -194,6 +202,7 @@ class Lead {
         pageUrl,
         extra,
         note,
+        customerId,
         updatedAt,
       ]);
 

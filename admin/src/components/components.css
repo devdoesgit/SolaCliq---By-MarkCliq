@@ -157,9 +157,92 @@ select.sc-input {
   cursor: pointer;
 }
 
+/* The selected label can wrap while the native select handles input and validation. */
+.sc-select-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sc-select-wrap > .sc-input,
+.sc-select-value {
+  grid-area: 1 / 1;
+}
+
+.sc-select-wrap > .sc-input {
+  min-width: 0;
+  color: transparent;
+}
+
+.sc-select-value {
+  z-index: 1;
+  align-self: center;
+  padding: var(--space-10) var(--space-34) var(--space-10) var(--space-14);
+  font-size: var(--text-body-size);
+  font-weight: var(--text-input-weight);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.sc-select-wrap > .sc-input:invalid + .sc-select-value {
+  color: var(--muted);
+}
+
+.sc-select-wrap option {
+  color: var(--ink);
+}
+
+@supports (appearance: base-select) and (inline-size: anchor-size(width)) and
+  selector(::picker(select)) {
+  .sc-select-wrap > select.sc-input,
+  .sc-select-wrap > select::picker(select) {
+    appearance: base-select;
+  }
+
+  .sc-select-wrap > select::picker-icon {
+    display: none;
+  }
+
+  .sc-select-wrap > select::picker(select) {
+    inline-size: anchor-size(width);
+    max-inline-size: calc(100vw - var(--space-28));
+    max-block-size: min(21rem, 50dvh);
+    margin-block: var(--space-4);
+    padding: var(--space-4);
+    border: var(--hairline) solid var(--line);
+    border-radius: var(--radius-14);
+    background: var(--surface);
+    box-shadow: var(--shadow-nav);
+  }
+
+  .sc-select-wrap option {
+    min-block-size: var(--thumb);
+    padding: var(--space-8) var(--space-12);
+    border-radius: var(--radius-11);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .sc-select-wrap option:disabled {
+    display: none;
+  }
+
+  .sc-select-wrap option:checked {
+    background: var(--butter-light);
+  }
+
+  .sc-select-wrap option:is(:hover, :focus-visible) {
+    background: var(--cream-deep);
+  }
+}
+
 @media (pointer: coarse) {
   .sc-input {
     min-height: var(--tap-min);
+    font-size: var(--text-input-size);
+  }
+
+  .sc-select-value {
     font-size: var(--text-input-size);
   }
 }

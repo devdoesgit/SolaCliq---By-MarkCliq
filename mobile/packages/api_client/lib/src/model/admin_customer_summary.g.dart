@@ -25,6 +25,8 @@ abstract class _$AdminCustomerSummaryCWProxy {
 
   AdminCustomerSummary agentName(String? agentName);
 
+  AdminCustomerSummary officeRegistrar(String? officeRegistrar);
+
   AdminCustomerSummary advanceStatus(AdminPaymentStatus? advanceStatus);
 
   AdminCustomerSummary commissionAmount(int? commissionAmount);
@@ -47,6 +49,7 @@ abstract class _$AdminCustomerSummaryCWProxy {
     KycStatus kycStatus,
     AdminStage? stage,
     String? agentName,
+    String? officeRegistrar,
     AdminPaymentStatus? advanceStatus,
     int? commissionAmount,
     DateTime createdAt,
@@ -91,6 +94,10 @@ class _$AdminCustomerSummaryCWProxyImpl
       this(agentName: agentName);
 
   @override
+  AdminCustomerSummary officeRegistrar(String? officeRegistrar) =>
+      this(officeRegistrar: officeRegistrar);
+
+  @override
   AdminCustomerSummary advanceStatus(AdminPaymentStatus? advanceStatus) =>
       this(advanceStatus: advanceStatus);
 
@@ -119,6 +126,7 @@ class _$AdminCustomerSummaryCWProxyImpl
     Object? kycStatus = const $CopyWithPlaceholder(),
     Object? stage = const $CopyWithPlaceholder(),
     Object? agentName = const $CopyWithPlaceholder(),
+    Object? officeRegistrar = const $CopyWithPlaceholder(),
     Object? advanceStatus = const $CopyWithPlaceholder(),
     Object? commissionAmount = const $CopyWithPlaceholder(),
     Object? createdAt = const $CopyWithPlaceholder(),
@@ -160,6 +168,10 @@ class _$AdminCustomerSummaryCWProxyImpl
           ? _value.agentName
           // ignore: cast_nullable_to_non_nullable
           : agentName as String?,
+      officeRegistrar: officeRegistrar == const $CopyWithPlaceholder()
+          ? _value.officeRegistrar
+          // ignore: cast_nullable_to_non_nullable
+          : officeRegistrar as String?,
       advanceStatus: advanceStatus == const $CopyWithPlaceholder()
           ? _value.advanceStatus
           // ignore: cast_nullable_to_non_nullable
@@ -221,6 +233,7 @@ AdminCustomerSummary _$AdminCustomerSummaryFromJson(
             v == null ? null : AdminStage.fromJson(v as Map<String, dynamic>),
       ),
       agentName: $checkedConvert('agent_name', (v) => v as String?),
+      officeRegistrar: $checkedConvert('office_registrar', (v) => v as String?),
       advanceStatus: $checkedConvert(
         'advance_status',
         (v) => $enumDecodeNullable(_$AdminPaymentStatusEnumMap, v),
@@ -240,6 +253,7 @@ AdminCustomerSummary _$AdminCustomerSummaryFromJson(
     'systemKw': 'system_kw',
     'kycStatus': 'kyc_status',
     'agentName': 'agent_name',
+    'officeRegistrar': 'office_registrar',
     'advanceStatus': 'advance_status',
     'commissionAmount': 'commission_amount',
     'createdAt': 'created_at',
@@ -258,6 +272,7 @@ Map<String, dynamic> _$AdminCustomerSummaryToJson(
   'kyc_status': _$KycStatusEnumMap[instance.kycStatus]!,
   'stage': ?instance.stage?.toJson(),
   'agent_name': ?instance.agentName,
+  'office_registrar': ?instance.officeRegistrar,
   'advance_status': ?_$AdminPaymentStatusEnumMap[instance.advanceStatus],
   'commission_amount': ?instance.commissionAmount,
   'created_at': instance.createdAt.toIso8601String(),

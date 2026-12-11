@@ -1152,3 +1152,306 @@ async fn a_document_holds_one_to_five_files(db: PgPool) {
          WHERE d.kind = 'aadhaar' AND f.replaced_at IS NOT NULL";
     assert_eq!(count(&db, replaced).await, 5);
 }
+
+#[sqlx::test]
+async fn office_registration_and_document_replacement_use_normal_kyc(db: PgPool) {
+    let (company, agent) = setup(&db).await;
+    let admin = member(&db, company, "office@example.com", "org_admin", None).await;
+    let mut body = form(
+        &db,
+        company,
+        &admin,
+        "office.customer@example.com",
+        "9814000170",
+    )
+    .await;
+    body.as_object_mut().unwrap().remove("commission");
+    body.as_object_mut().unwrap().remove("commission_note");
+    let created = register(&db, company, &admin, body).await;
+    assert_eq!(created.status, StatusCode::CREATED, "{}", created.body);
+    let id = created.body["id"].as_str().unwrap();
+    let admin_path = format!("/api/v1/orgs/{company}/admin/customers/{id}");
+    let review = call(&db, "GET", &admin_path, &admin, None).await;
+    assert_eq!(review.body["kyc_status"], "in_review");
+    assert_eq!(review.body["documents"].as_array().unwrap().len(), 5);
+    assert!(review.body["office_registrar"].is_string());
+    assert!(review.body.get("agent_name").is_none());
+    assert!(review.body.get("commission").is_none());
+    let email = emails_to("office.customer@example.com");
+    assert_eq!(email.len(), 1);
+    assert!(
+        email[0]
+            .body
+            .contains("registered you for a solar installation")
+    );
+
+    let path = format!("{admin_path}/documents/electricity_bill");
+    let uploaded = kyc_file(&db, company, &admin).await;
+    let replacement = json!({"files": [{"upload_id": uploaded}]});
+    assert_eq!(
+        call(&db, "PUT", &path, &agent, Some(replacement.clone()))
+            .await
+            .status,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        call(&db, "PUT", &path, &admin, Some(replacement.clone()))
+            .await
+            .status,
+        StatusCode::CONFLICT
+    );
+    let return_path =
+        format!("/api/v1/orgs/{company}/customers/{id}/documents/electricity_bill/return");
+    assert_eq!(
+        call(
+            &db,
+            "POST",
+            &return_path,
+            &admin,
+            Some(json!({"note":"Send a clear scan"}))
+        )
+        .await
+        .status,
+        StatusCode::OK
+    );
+    let wrong = kyc_file(&db, company, &agent).await;
+    assert_eq!(
+        call(
+            &db,
+            "PUT",
+            &path,
+            &admin,
+            Some(json!({"files":[{"upload_id":wrong}]}))
+        )
+        .await
+        .status,
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    assert_eq!(
+        call(&db, "PUT", &path, &admin, Some(replacement))
+            .await
+            .status,
+        StatusCode::NO_CONTENT
+    );
+    let after = call(&db, "GET", &admin_path, &admin, None).await;
+    assert_eq!(after.body["kyc_status"], "in_review");
+    assert_eq!(
+        count(
+            &db,
+            "SELECT count(*) FROM document_files WHERE replaced_at IS NOT NULL"
+        )
+        .await,
+        1
+    );
+}
+
+#[sqlx::test]
+async fn a_won_lead_converts_once_and_keeps_its_link(db: PgPool) {
+    let (company, agent) = setup(&db).await;
+    let second = org(&db, "Solar B", "active").await;
+    let admin = member(&db, company, "convert@example.com", "org_admin", None).await;
+    let mut body = form(&db, company, &admin, "converted@example.com", "9814000171").await;
+    body.as_object_mut().unwrap().remove("commission");
+    body.as_object_mut().unwrap().remove("commission_note");
+    let lead = Uuid::now_v7();
+    let other = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO leads (id, org_id, name, phone, source, status, agent_id) VALUES
+         ($1, $2, 'Illustrative lead', '9814000171', 'Form', 'new', (SELECT id FROM users WHERE email = 'meena@example.com')),
+         ($3, $4, 'Other lead', '9814000172', 'Form', 'won', NULL)",
+    ).bind(lead).bind(company).bind(other).bind(second).execute(&db).await.unwrap();
+    body["lead_id"] = json!(other);
+    assert_eq!(
+        register(&db, company, &admin, body.clone()).await.status,
+        StatusCode::NOT_FOUND
+    );
+    body["lead_id"] = json!(lead);
+    assert_eq!(
+        register(&db, company, &agent, body.clone()).await.status,
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        register(&db, company, &admin, body.clone()).await.body["code"],
+        "lead.not_won"
+    );
+    let lead_path = format!("/api/v1/orgs/{company}/leads/{lead}");
+    assert_eq!(
+        call(
+            &db,
+            "PATCH",
+            &lead_path,
+            &admin,
+            Some(json!({"status":"won"}))
+        )
+        .await
+        .status,
+        StatusCode::OK
+    );
+    let quotes = format!("/api/v1/orgs/{company}/admin/quotations");
+    let valid_until = backend::india::date(chrono::Utc::now()).succ_opt().unwrap();
+    let quote = call_with(
+        &db,
+        "POST",
+        &quotes,
+        &admin,
+        Some(json!({
+            "lead_id": lead,
+            "valid_until": valid_until,
+            "offer": {
+                "items": [{"description":"Installation", "quantity":1, "unit_price":5000000}],
+                "subsidy": 0,
+                "terms": "Installation included."
+            }
+        })),
+        &[("idempotency-key", &Uuid::now_v7().to_string())],
+    )
+    .await;
+    assert_eq!(quote.status, StatusCode::CREATED, "{}", quote.body);
+    let quote_id = quote.body["id"].as_str().unwrap();
+    let url = format!("/api/v1/orgs/{company}/customer-registrations");
+    let key = Uuid::now_v7().to_string();
+    let headers = [("idempotency-key", key.as_str())];
+    let submit = || call_with(&db, "POST", &url, &admin, Some(body.clone()), &headers);
+    let (first, retry) = tokio::join!(submit(), submit());
+    assert_eq!(first.status, StatusCode::CREATED, "{}", first.body);
+    assert_eq!(first.body, retry.body);
+    assert_eq!(
+        register(&db, company, &admin, body).await.body["code"],
+        "lead.already_converted"
+    );
+    let linked = call(&db, "GET", &lead_path, &admin, None).await;
+    assert_eq!(linked.body["customer_id"], first.body["id"]);
+    assert_eq!(linked.body["status"], "won");
+    assert!(linked.body["agent_id"].is_string());
+    let agent_update = call(
+        &db,
+        "PATCH",
+        &lead_path,
+        &agent,
+        Some(json!({"note":"Customer confirmed the site visit."})),
+    )
+    .await;
+    assert_eq!(agent_update.status, StatusCode::OK, "{}", agent_update.body);
+    assert_eq!(
+        agent_update.body["note"],
+        "Customer confirmed the site visit."
+    );
+    assert!(agent_update.body.get("customer_id").is_none());
+    let listed = call(
+        &db,
+        "GET",
+        &format!("{quotes}?lead_id={lead}"),
+        &admin,
+        None,
+    )
+    .await;
+    assert_eq!(listed.status, StatusCode::OK, "{}", listed.body);
+    assert_eq!(listed.body["items"][0]["id"], quote_id);
+    let existing_quote = call(&db, "GET", &format!("{quotes}/{quote_id}"), &admin, None).await;
+    assert_eq!(existing_quote.status, StatusCode::OK);
+    assert_eq!(existing_quote.body, quote.body);
+    let id = first.body["id"].as_str().unwrap();
+    let customer_path = format!("/api/v1/orgs/{company}/admin/customers/{id}");
+    assert_eq!(
+        call(&db, "GET", &customer_path, &admin, None).await.body["source_lead_id"],
+        json!(lead)
+    );
+    assert_eq!(emails_to("converted@example.com").len(), 1);
+    assert_eq!(
+        call(&db, "DELETE", &lead_path, &admin, None).await.status,
+        StatusCode::NO_CONTENT
+    );
+    let customer = call(&db, "GET", &customer_path, &admin, None).await;
+    assert_eq!(customer.status, StatusCode::OK);
+    assert!(customer.body.get("source_lead_id").is_none());
+}
+
+#[sqlx::test(migrations = false)]
+async fn upgrading_the_previous_release_preserves_leads_and_agent_registrations(db: PgPool) {
+    let migrations = sqlx::migrate!();
+    let previous_release = sqlx::migrate::Migrator::with_migrations(
+        migrations
+            .iter()
+            .filter(|migration| migration.version < 20261210000001)
+            .cloned()
+            .collect(),
+    );
+    previous_release.run(&db).await.unwrap();
+    backend::seed::run(&db, backend::config::Environment::Development)
+        .await
+        .unwrap();
+    let company: Uuid =
+        sqlx::query_scalar("SELECT id FROM orgs WHERE name = 'Example Solar (illustrative)'")
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    let admin = common::token(&db, "dev@example.com").await;
+    let agent = common::token(&db, "meena@example.com").await;
+    let intake_key = call(
+        &db,
+        "POST",
+        &format!("/api/v1/orgs/{company}/admin/lead-key"),
+        &admin,
+        None,
+    )
+    .await;
+    assert_eq!(intake_key.status, StatusCode::CREATED);
+    let intake_key = intake_key.body["key"].as_str().unwrap();
+    let legacy_lead = json!({"external_id":"legacy-form-42", "name":"Legacy lead", "phone":"9814000190", "consent":true});
+    let sent = call(
+        &db,
+        "POST",
+        "/api/v1/leads",
+        intake_key,
+        Some(legacy_lead.clone()),
+    )
+    .await;
+    assert_eq!(sent.status, StatusCode::CREATED);
+
+    migrations.run(&db).await.unwrap();
+
+    let retried = call(&db, "POST", "/api/v1/leads", intake_key, Some(legacy_lead)).await;
+    assert_eq!(retried.status, StatusCode::OK);
+    assert_eq!(retried.body, sent.body);
+    let lead_id = sent.body["id"].as_str().unwrap();
+    let detail = call(
+        &db,
+        "GET",
+        &format!("/api/v1/orgs/{company}/leads/{lead_id}"),
+        &admin,
+        None,
+    )
+    .await;
+    assert_eq!(detail.status, StatusCode::OK);
+    assert_eq!(detail.body["name"], "Legacy lead");
+    assert!(detail.body.get("customer_id").is_none());
+
+    let customers = call(
+        &db,
+        "GET",
+        &format!("/api/v1/orgs/{company}/my-customers"),
+        &agent,
+        None,
+    )
+    .await;
+    assert_eq!(customers.status, StatusCode::OK);
+    let existing = customers.body["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|customer| customer["kyc_status"] == "approved")
+        .unwrap();
+    let customer_id = existing["id"].as_str().unwrap();
+    let detail = call(
+        &db,
+        "GET",
+        &format!("/api/v1/orgs/{company}/admin/customers/{customer_id}"),
+        &admin,
+        None,
+    )
+    .await;
+    assert_eq!(detail.status, StatusCode::OK);
+    assert_eq!(detail.body["agent_name"], "Meena Example (illustrative)");
+    assert!(detail.body.get("office_registrar").is_none());
+    assert!(detail.body.get("source_lead_id").is_none());
+}

@@ -57,14 +57,21 @@ export function CustomersPage() {
 
   return (
     <>
-      <PageHeader title="Customers" />
+      <PageHeader
+        title="Customers"
+        actions={
+          <Link className="sc-btn sc-btn-primary" to={to('customers/new')}>
+            Add customer
+          </Link>
+        }
+      />
       <div className="toolbar">
         <Filters name="status" label="Registration" options={filters} value={status} />
         <Search value={q} onSearch={search} />
       </div>
       <div className="card card-list card-requests">
         <p className="card-hint">
-          Added by your sales team. Check documents and commission, then verify.
+          Check customer documents and any commission before you verify a registration.
         </p>
         <PagedTable
           query={customers}
@@ -77,7 +84,7 @@ export function CustomersPage() {
                 ? 'No new requests.'
                 : status
                   ? 'No customers like that.'
-                  : 'No customers yet. Your sales agents register them in the app.'
+                  : 'No customers yet. Add one here or register them in the app.'
           }
           columns={[
             { label: 'Customer', render: (c) => <Person name={c.name} sub={c.reference} /> },
@@ -86,7 +93,7 @@ export function CustomersPage() {
               render: (c) =>
                 [c.system_kw && `${c.system_kw} kW`, c.place].filter(Boolean).join(' · '),
             },
-            { label: 'Sold by', render: soldBy },
+            { label: 'Registered by', render: registeredBy },
             { label: 'Added', render: (c) => formatWhen(c.created_at) },
             {
               label: 'Registration',
@@ -111,7 +118,8 @@ export function CustomersPage() {
   );
 }
 
-function soldBy(c: CustomerSummary): string {
+function registeredBy(c: CustomerSummary): string {
+  if (c.office_registrar) return `${c.office_registrar} · Office`;
   if (!c.agent_name) return 'No agent';
   return c.commission_amount == null
     ? c.agent_name

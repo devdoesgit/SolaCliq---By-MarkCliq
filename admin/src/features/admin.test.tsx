@@ -1550,3 +1550,167 @@ describe('company quotations', () => {
     );
   });
 });
+
+describe('dashboard customer registration', () => {
+  const registration = '/orgs/{org_id}/customer-registrations';
+  const upload = '/orgs/{org_id}/uploads';
+
+  async function connection() {
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'State' }), 'Punjab');
+    await fill('DISCOM', 'PSPCL');
+    await fill('Consumer number', 'PSPCL-10001');
+    await fill('Sanctioned load (kW)', '5');
+    await fill('Proposed system (kW)', '4');
+    await userEvent.selectOptions(screen.getByLabelText('Connection type'), 'residential');
+    await userEvent.selectOptions(screen.getByLabelText('Roof type'), 'rcc');
+    await userEvent.click(screen.getByRole('checkbox', { name: /customer agreed/i }));
+  }
+
+  async function selectRequiredFiles() {
+    for (const name of ['Aadhaar', 'PAN', 'Electricity bill', 'Land document', 'Signature']) {
+      const file = new File(['document'], `${name}.pdf`, { type: 'application/pdf' });
+      await userEvent.upload(screen.getByLabelText(`${name} files (required)`), file);
+    }
+  }
+
+  it('adds a customer from a blank dashboard form with signed document uploads', async () => {
+    let id = 0;
+    const stored = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(null, { status: 200 }));
+    write = ({ path }) =>
+      path === upload
+        ? answer(201, {
+            upload_id: `u${++id}`,
+            url: 'https://files.invalid/put',
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/pdf', 'Content-Length': '8' },
+          })
+        : answer(201, { id: 'c1', reference: 'SC-0001', status: 'submitted' });
+    open(`/c/${ORG}/customers`);
+    await userEvent.click(await screen.findByRole('link', { name: 'Add customer' }));
+    const state = screen.getByRole('combobox', { name: 'State' });
+    expect(state).toBeRequired();
+    expect(state).toHaveValue('');
+    expect(within(state).getByRole('option', { name: 'Chandigarh' })).toBeInTheDocument();
+    await fill('Full name', 'New homeowner');
+    await fill('Mobile number', '9814022671');
+    await fill('Email', 'homeowner@example.com');
+    await fill('Site address', 'House 12');
+    await fill('City', 'Mohali');
+    await fill('PIN code', '160062');
+    await connection();
+    const territory = 'Dadra and Nagar Haveli and Daman and Diu';
+    await userEvent.selectOptions(state, territory);
+    expect(screen.getByText(territory, { selector: '.sc-select-value' })).toBeVisible();
+    await click('Submit for review');
+    expect(await screen.findByText('Add the required documents to continue')).toBeVisible();
+    expect(sent).toHaveLength(0);
+    await selectRequiredFiles();
+    await userEvent.selectOptions(screen.getByLabelText('Side of Aadhaar.pdf'), 'front');
+    await click('Submit for review');
+    expect(await screen.findByRole('heading', { name: 'Asha · new customer' })).toBeVisible();
+    expect(stored).toHaveBeenCalledTimes(5);
+    expect(stored.mock.calls[0][1]).toMatchObject({
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/pdf' },
+    });
+    expect(sent.at(-1)).toMatchObject({
+      path: registration,
+      body: { name: 'New homeowner', state: territory, consent: true },
+    });
+    expect(sent.at(-1)?.body).toMatchObject({
+      documents: [
+        { kind: 'aadhaar', files: [{ upload_id: 'u1', side: 'front' }] },
+        { kind: 'pan', files: [{ upload_id: 'u2' }] },
+        { kind: 'electricity_bill', files: [{ upload_id: 'u3' }] },
+        { kind: 'land_document', files: [{ upload_id: 'u4' }] },
+        { kind: 'signature', files: [{ upload_id: 'u5' }] },
+      ],
+    });
+  });
+
+  it('prefills a won lead and reuses uploads and the save key after a failed submission', async () => {
+    const leadPath = '/orgs/{org_id}/leads/{lead_id}';
+    const won = {
+      ...lead({ status: 'won', email: 'lead@example.com', pin_code: '160062' }),
+      extra: { Address: 'House 12' },
+      updated_at: at,
+    };
+    reads[leadPath] = () => answer(200, won);
+    let id = 0;
+    let attempts = 0;
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 200 }));
+    write = ({ path }) => {
+      if (path === upload)
+        return answer(201, {
+          upload_id: `u${++id}`,
+          url: 'https://files.invalid/put',
+          method: 'PUT',
+          headers: {},
+        });
+      if (attempts++ === 0) return problem(503, 'busy', 'Try again');
+      reads[leadPath] = () => answer(200, { ...won, customer_id: 'c1' });
+      reads[`${A}/customers/{customer_id}`] = () => answer(200, customer({ source_lead_id: 'l1' }));
+      return answer(201, { id: 'c1', reference: 'SC-0001', status: 'submitted' });
+    };
+    open(`/c/${ORG}/leads/l1`);
+    await userEvent.click(await screen.findByRole('link', { name: 'Convert to customer' }));
+    expect(await screen.findByLabelText('Full name')).toHaveValue('Asha Lead');
+    expect(screen.getByLabelText('Mobile number')).toHaveValue('9814022671');
+    expect(screen.getByLabelText('Email')).toHaveValue('lead@example.com');
+    expect(screen.getByLabelText('Site address')).toHaveValue('House 12');
+    await connection();
+    await selectRequiredFiles();
+    await click('Submit for review');
+    expect(await screen.findByText('Something went wrong. Try again.')).toBeVisible();
+    await click('Submit for review');
+    await userEvent.click(await screen.findByRole('link', { name: 'Open lead' }));
+    expect(await screen.findByRole('link', { name: 'Open customer' })).toHaveAttribute(
+      'href',
+      `/c/${ORG}/customers/c1`,
+    );
+    const requests = sent.filter(({ path }) => path === registration);
+    expect(id).toBe(5);
+    expect(requests).toHaveLength(2);
+    expect(requests[0].body).toMatchObject({ lead_id: 'l1', state: 'Punjab' });
+    expect(requests[0].header?.['Idempotency-Key']).toBeTruthy();
+    expect(requests[0].header).toEqual(requests[1].header);
+  });
+
+  it('protects a direct link to convert a lead that is still open', async () => {
+    open(`/c/${ORG}/leads/l1/convert`);
+    expect(await screen.findByText('Mark this lead won first')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Submit for review' })).not.toBeInTheDocument();
+  });
+
+  it('replaces a returned document from the review page', async () => {
+    const current = customer({ kyc_status: 'needs_fix' });
+    current.documents[0].status = 'needs_fix';
+    reads[`${A}/customers/{customer_id}`] = () => answer(200, current);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 200 }));
+    write = ({ path }) =>
+      path === upload
+        ? answer(201, {
+            upload_id: 'replacement',
+            url: 'https://files.invalid/put',
+            method: 'PUT',
+            headers: {},
+          })
+        : answer(204);
+    open(`/c/${ORG}/customers/c1`);
+    await click('Upload replacement');
+    await userEvent.upload(
+      (await inDialog()).getByLabelText('Aadhaar files'),
+      new File(['document'], 'Aadhaar.pdf', { type: 'application/pdf' }),
+    );
+    await confirm('Save replacement');
+    await vi.waitFor(() =>
+      expect(sent.at(-1)).toMatchObject({
+        method: 'PUT',
+        path: `${A}/customers/{customer_id}/documents/{kind}`,
+        body: { files: [{ upload_id: 'replacement' }] },
+      }),
+    );
+  });
+});

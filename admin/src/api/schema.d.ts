@@ -862,8 +862,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * An agent registers a customer with their KYC
-         * @description Agents only. Submits details, site, connection and KYC documents for
+         * Register a customer with their KYC
+         * @description Company admins and sales agents. Admins can optionally convert a won lead
+         *     by supplying its ID. Each lead may be linked to one customer in its company.
+         *     Submits details, site, connection and KYC documents for
          *     the org admin to approve. On submission the customer's account is
          *     created, with no password (or an existing one linked), and they
          *     are emailed at once: who registered them, what was registered,
@@ -2516,6 +2518,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orgs/{org_id}/admin/customers/{customer_id}/documents/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The org the request is for; the caller needs a membership in it.
+                 *     Every `/orgs/{org_id}/...` request answers 403 with `org.not_member`
+                 *     (no membership, or it was removed), `org.role_not_allowed` (the
+                 *     endpoint is for another role), `org.pending` (MarkCliq hasn't
+                 *     approved the company yet), `org.suspended` or `org.rejected`. A
+                 *     company that isn't active gives its members none of its data, only
+                 *     its name and status in `/me`, so the app shows a message.
+                 */
+                org_id: components["parameters"]["OrgId"];
+                customer_id: components["parameters"]["CustomerId"];
+                kind: components["schemas"]["KycKind"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace a returned KYC document from the dashboard
+         * @description Company admins only. The new files go back into review.
+         */
+        put: operations["adminReplaceCustomerDocument"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orgs/{org_id}/admin/customers/{customer_id}/stage": {
         parameters: {
             query?: never;
@@ -3960,6 +3995,8 @@ export interface components {
             commission?: components["schemas"]["Money"];
             /** @description How the agent worked it out. */
             commission_note?: string;
+            /** @description Company admins only. Link this won lead when submitting the registration. */
+            lead_id?: components["schemas"]["Id"];
         };
         AccountDelete: {
             /** Format: password */
@@ -4776,6 +4813,7 @@ export interface components {
             kyc_status: components["schemas"]["KycStatus"];
             stage?: components["schemas"]["AdminStage"];
             agent_name?: string;
+            office_registrar?: string;
             advance_status?: components["schemas"]["AdminPaymentStatus"];
             commission_amount?: components["schemas"]["Money"];
             created_at: components["schemas"]["Timestamp"];
@@ -4861,6 +4899,7 @@ export interface components {
             lng?: number;
             subsidy_requested?: boolean;
             consent_at?: components["schemas"]["Timestamp"];
+            source_lead_id?: components["schemas"]["Id"];
             suggested_subsidy: components["schemas"]["Money"];
             rejected_note?: string;
             /** Format: date */
@@ -5065,6 +5104,8 @@ export interface components {
                 [key: string]: string;
             };
             note?: string;
+            /** @description The converted customer, visible to company admins. */
+            customer_id?: components["schemas"]["Id"];
             updated_at?: components["schemas"]["Timestamp"];
         };
         LeadPage: {
@@ -6409,6 +6450,7 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
         };
@@ -8410,6 +8452,46 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    adminReplaceCustomerDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description The org the request is for; the caller needs a membership in it.
+                 *     Every `/orgs/{org_id}/...` request answers 403 with `org.not_member`
+                 *     (no membership, or it was removed), `org.role_not_allowed` (the
+                 *     endpoint is for another role), `org.pending` (MarkCliq hasn't
+                 *     approved the company yet), `org.suspended` or `org.rejected`. A
+                 *     company that isn't active gives its members none of its data, only
+                 *     its name and status in `/me`, so the app shows a message.
+                 */
+                org_id: components["parameters"]["OrgId"];
+                customer_id: components["parameters"]["CustomerId"];
+                kind: components["schemas"]["KycKind"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentReplace"];
+            };
+        };
+        responses: {
+            /** @description Document replaced. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     adminSetCustomerStage: {

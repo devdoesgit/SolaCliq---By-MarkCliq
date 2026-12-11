@@ -409,6 +409,8 @@ pub struct Lead {
     pub extra: sqlx::types::Json<BTreeMap<String, String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub customer_id: Option<Uuid>,
     pub updated_at: DateTime<Utc>,
 }
 
@@ -418,7 +420,9 @@ macro_rules! select_lead {
         concat!(
             "SELECT l.id, l.name, l.phone, l.city, l.source, l.status, l.agent_id,
                     a.name AS agent_name, l.created_at, l.email, l.pin_code, l.monthly_bill,
-                    l.roof_type, l.message, l.campaign, l.page_url, l.extra, l.note, l.updated_at
+                    l.roof_type, l.message, l.campaign, l.page_url, l.extra, l.note, l.updated_at,
+                    (SELECT c.id FROM customers c WHERE c.org_id = l.org_id AND c.source_lead_id = l.id)
+                        AS customer_id
              FROM leads l LEFT JOIN users a ON a.id = l.agent_id ",
             $rest
         )
@@ -557,7 +561,7 @@ async fn load(
     lead_id: Uuid,
     lock: bool,
 ) -> ApiResult<Lead> {
-    let lead: Lead = if lock {
+    let mut lead: Lead = if lock {
         sqlx::query_as(select_lead!(
             "WHERE l.org_id = $1 AND l.id = $2 FOR UPDATE OF l"
         ))
@@ -571,6 +575,9 @@ async fn load(
     .ok_or_else(ApiError::not_found)?;
     if member.role != Role::OrgAdmin && lead.summary.agent_id != Some(member.user_id) {
         return Err(ApiError::not_found());
+    }
+    if member.role != Role::OrgAdmin {
+        lead.customer_id = None;
     }
     Ok(lead)
 }

@@ -25,6 +25,8 @@ abstract class _$AdminCustomerCWProxy {
 
   AdminCustomer agentName(String? agentName);
 
+  AdminCustomer officeRegistrar(String? officeRegistrar);
+
   AdminCustomer advanceStatus(AdminPaymentStatus? advanceStatus);
 
   AdminCustomer commissionAmount(int? commissionAmount);
@@ -59,6 +61,8 @@ abstract class _$AdminCustomerCWProxy {
 
   AdminCustomer consentAt(DateTime? consentAt);
 
+  AdminCustomer sourceLeadId(String? sourceLeadId);
+
   AdminCustomer suggestedSubsidy(int suggestedSubsidy);
 
   AdminCustomer rejectedNote(String? rejectedNote);
@@ -89,6 +93,7 @@ abstract class _$AdminCustomerCWProxy {
     KycStatus kycStatus,
     AdminStage? stage,
     String? agentName,
+    String? officeRegistrar,
     AdminPaymentStatus? advanceStatus,
     int? commissionAmount,
     DateTime createdAt,
@@ -106,6 +111,7 @@ abstract class _$AdminCustomerCWProxy {
     num? lng,
     bool? subsidyRequested,
     DateTime? consentAt,
+    String? sourceLeadId,
     int suggestedSubsidy,
     String? rejectedNote,
     String? handedOverOn,
@@ -148,6 +154,10 @@ class _$AdminCustomerCWProxyImpl implements _$AdminCustomerCWProxy {
 
   @override
   AdminCustomer agentName(String? agentName) => this(agentName: agentName);
+
+  @override
+  AdminCustomer officeRegistrar(String? officeRegistrar) =>
+      this(officeRegistrar: officeRegistrar);
 
   @override
   AdminCustomer advanceStatus(AdminPaymentStatus? advanceStatus) =>
@@ -207,6 +217,10 @@ class _$AdminCustomerCWProxyImpl implements _$AdminCustomerCWProxy {
   AdminCustomer consentAt(DateTime? consentAt) => this(consentAt: consentAt);
 
   @override
+  AdminCustomer sourceLeadId(String? sourceLeadId) =>
+      this(sourceLeadId: sourceLeadId);
+
+  @override
   AdminCustomer suggestedSubsidy(int suggestedSubsidy) =>
       this(suggestedSubsidy: suggestedSubsidy);
 
@@ -250,6 +264,7 @@ class _$AdminCustomerCWProxyImpl implements _$AdminCustomerCWProxy {
     Object? kycStatus = const $CopyWithPlaceholder(),
     Object? stage = const $CopyWithPlaceholder(),
     Object? agentName = const $CopyWithPlaceholder(),
+    Object? officeRegistrar = const $CopyWithPlaceholder(),
     Object? advanceStatus = const $CopyWithPlaceholder(),
     Object? commissionAmount = const $CopyWithPlaceholder(),
     Object? createdAt = const $CopyWithPlaceholder(),
@@ -267,6 +282,7 @@ class _$AdminCustomerCWProxyImpl implements _$AdminCustomerCWProxy {
     Object? lng = const $CopyWithPlaceholder(),
     Object? subsidyRequested = const $CopyWithPlaceholder(),
     Object? consentAt = const $CopyWithPlaceholder(),
+    Object? sourceLeadId = const $CopyWithPlaceholder(),
     Object? suggestedSubsidy = const $CopyWithPlaceholder(),
     Object? rejectedNote = const $CopyWithPlaceholder(),
     Object? handedOverOn = const $CopyWithPlaceholder(),
@@ -312,6 +328,10 @@ class _$AdminCustomerCWProxyImpl implements _$AdminCustomerCWProxy {
           ? _value.agentName
           // ignore: cast_nullable_to_non_nullable
           : agentName as String?,
+      officeRegistrar: officeRegistrar == const $CopyWithPlaceholder()
+          ? _value.officeRegistrar
+          // ignore: cast_nullable_to_non_nullable
+          : officeRegistrar as String?,
       advanceStatus: advanceStatus == const $CopyWithPlaceholder()
           ? _value.advanceStatus
           // ignore: cast_nullable_to_non_nullable
@@ -380,6 +400,10 @@ class _$AdminCustomerCWProxyImpl implements _$AdminCustomerCWProxy {
           ? _value.consentAt
           // ignore: cast_nullable_to_non_nullable
           : consentAt as DateTime?,
+      sourceLeadId: sourceLeadId == const $CopyWithPlaceholder()
+          ? _value.sourceLeadId
+          // ignore: cast_nullable_to_non_nullable
+          : sourceLeadId as String?,
       suggestedSubsidy: suggestedSubsidy == const $CopyWithPlaceholder()
           ? _value.suggestedSubsidy
           // ignore: cast_nullable_to_non_nullable
@@ -460,6 +484,7 @@ AdminCustomer _$AdminCustomerFromJson(
             v == null ? null : AdminStage.fromJson(v as Map<String, dynamic>),
       ),
       agentName: $checkedConvert('agent_name', (v) => v as String?),
+      officeRegistrar: $checkedConvert('office_registrar', (v) => v as String?),
       advanceStatus: $checkedConvert(
         'advance_status',
         (v) => $enumDecodeNullable(_$AdminPaymentStatusEnumMap, v),
@@ -495,6 +520,7 @@ AdminCustomer _$AdminCustomerFromJson(
         'consent_at',
         (v) => v == null ? null : DateTime.parse(v as String),
       ),
+      sourceLeadId: $checkedConvert('source_lead_id', (v) => v as String?),
       suggestedSubsidy: $checkedConvert(
         'suggested_subsidy',
         (v) => (v as num).toInt(),
@@ -531,6 +557,7 @@ AdminCustomer _$AdminCustomerFromJson(
     'systemKw': 'system_kw',
     'kycStatus': 'kyc_status',
     'agentName': 'agent_name',
+    'officeRegistrar': 'office_registrar',
     'advanceStatus': 'advance_status',
     'commissionAmount': 'commission_amount',
     'createdAt': 'created_at',
@@ -540,6 +567,7 @@ AdminCustomer _$AdminCustomerFromJson(
     'connectionType': 'connection_type',
     'subsidyRequested': 'subsidy_requested',
     'consentAt': 'consent_at',
+    'sourceLeadId': 'source_lead_id',
     'suggestedSubsidy': 'suggested_subsidy',
     'rejectedNote': 'rejected_note',
     'handedOverOn': 'handed_over_on',
@@ -557,6 +585,7 @@ Map<String, dynamic> _$AdminCustomerToJson(AdminCustomer instance) =>
       'kyc_status': _$KycStatusEnumMap[instance.kycStatus]!,
       'stage': ?instance.stage?.toJson(),
       'agent_name': ?instance.agentName,
+      'office_registrar': ?instance.officeRegistrar,
       'advance_status': ?_$AdminPaymentStatusEnumMap[instance.advanceStatus],
       'commission_amount': ?instance.commissionAmount,
       'created_at': instance.createdAt.toIso8601String(),
@@ -574,6 +603,7 @@ Map<String, dynamic> _$AdminCustomerToJson(AdminCustomer instance) =>
       'lng': ?instance.lng,
       'subsidy_requested': ?instance.subsidyRequested,
       'consent_at': ?instance.consentAt?.toIso8601String(),
+      'source_lead_id': ?instance.sourceLeadId,
       'suggested_subsidy': instance.suggestedSubsidy,
       'rejected_note': ?instance.rejectedNote,
       'handed_over_on': ?instance.handedOverOn,

@@ -49,6 +49,8 @@ abstract class _$CustomerRegistrationCreateCWProxy {
 
   CustomerRegistrationCreate commissionNote(String? commissionNote);
 
+  CustomerRegistrationCreate leadId(String? leadId);
+
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `CustomerRegistrationCreate(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
@@ -76,6 +78,7 @@ abstract class _$CustomerRegistrationCreateCWProxy {
     bool consent,
     int? commission,
     String? commissionNote,
+    String? leadId,
   });
 }
 
@@ -155,6 +158,9 @@ class _$CustomerRegistrationCreateCWProxyImpl
       this(commissionNote: commissionNote);
 
   @override
+  CustomerRegistrationCreate leadId(String? leadId) => this(leadId: leadId);
+
+  @override
   /// This function **does support** nullification of nullable fields. All `null` values passed to `non-nullable` fields will be ignored. You can also use `CustomerRegistrationCreate(...).copyWith.fieldName(...)` to override fields one at a time with nullification support.
   ///
   /// Usage
@@ -182,6 +188,7 @@ class _$CustomerRegistrationCreateCWProxyImpl
     Object? consent = const $CopyWithPlaceholder(),
     Object? commission = const $CopyWithPlaceholder(),
     Object? commissionNote = const $CopyWithPlaceholder(),
+    Object? leadId = const $CopyWithPlaceholder(),
   }) {
     return CustomerRegistrationCreate(
       name: name == const $CopyWithPlaceholder()
@@ -264,6 +271,10 @@ class _$CustomerRegistrationCreateCWProxyImpl
           ? _value.commissionNote
           // ignore: cast_nullable_to_non_nullable
           : commissionNote as String?,
+      leadId: leadId == const $CopyWithPlaceholder()
+          ? _value.leadId
+          // ignore: cast_nullable_to_non_nullable
+          : leadId as String?,
     );
   }
 }
@@ -339,6 +350,7 @@ CustomerRegistrationCreate _$CustomerRegistrationCreateFromJson(
       consent: $checkedConvert('consent', (v) => v as bool),
       commission: $checkedConvert('commission', (v) => (v as num?)?.toInt()),
       commissionNote: $checkedConvert('commission_note', (v) => v as String?),
+      leadId: $checkedConvert('lead_id', (v) => v as String?),
     );
     return val;
   },
@@ -349,6 +361,7 @@ CustomerRegistrationCreate _$CustomerRegistrationCreateFromJson(
     'connectionType': 'connection_type',
     'proposedKw': 'proposed_kw',
     'commissionNote': 'commission_note',
+    'leadId': 'lead_id',
   },
 );
 
@@ -375,6 +388,7 @@ Map<String, dynamic> _$CustomerRegistrationCreateToJson(
   'consent': instance.consent,
   'commission': ?instance.commission,
   'commission_note': ?instance.commissionNote,
+  'lead_id': ?instance.leadId,
 };
 
 const _$ConnectionTypeEnumMap = {

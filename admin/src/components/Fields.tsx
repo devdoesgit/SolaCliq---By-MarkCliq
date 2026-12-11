@@ -23,24 +23,37 @@ export function SelectField({
   label,
   help,
   error,
+  displayValue,
   children,
   ...rest
-}: Labelled & Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id'>) {
+}: Labelled & Omit<SelectHTMLAttributes<HTMLSelectElement>, 'id'> & { displayValue?: string }) {
   const id = useId();
+  const select = (
+    <select
+      id={id}
+      className="sc-input"
+      aria-invalid={error ? true : undefined}
+      aria-describedby={(error ?? help) ? `${id}-note` : undefined}
+      {...rest}
+    >
+      {children}
+    </select>
+  );
   return (
     <div className="sc-field">
       <label htmlFor={id} className="t-label">
         {label}
       </label>
-      <select
-        id={id}
-        className="sc-input"
-        aria-invalid={error ? true : undefined}
-        aria-describedby={(error ?? help) ? `${id}-note` : undefined}
-        {...rest}
-      >
-        {children}
-      </select>
+      {displayValue === undefined ? (
+        select
+      ) : (
+        <div className="sc-select-wrap">
+          {select}
+          <span className="sc-select-value" aria-hidden="true">
+            {displayValue}
+          </span>
+        </div>
+      )}
       <Note id={`${id}-note`} help={help} error={error} />
     </div>
   );

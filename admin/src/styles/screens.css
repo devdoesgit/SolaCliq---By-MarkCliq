@@ -3297,3 +3297,151 @@ a.inbox-row:hover {
       'when when';
   }
 }
+
+.registration-form,
+.registration-fields,
+.registration-details,
+.registration-documents {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-14);
+}
+
+.registration-fields,
+.registration-document-fields {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.registration-fields > section {
+  grid-column: 1 / -1;
+}
+
+.registration-address-grid > .sc-field:has([name='state']) {
+  grid-column: 1 / -1;
+}
+
+.registration-check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-10);
+  margin-block: var(--space-12);
+}
+
+.registration-check input {
+  flex: none;
+  margin: var(--space-2) 0 0;
+  accent-color: var(--sun);
+}
+
+.kyc-picker + .kyc-picker {
+  padding-top: var(--space-12);
+  border-top: var(--hairline) solid var(--line);
+}
+
+.kyc-file-label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-6) var(--space-10);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.kyc-file-input:focus-visible + label .sc-btn {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.kyc-file-input:disabled + label {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.kyc-picked {
+  display: grid;
+  gap: var(--space-6);
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kyc-picked li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-8) var(--space-10);
+  padding: var(--space-10) var(--space-12);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-12);
+  background: var(--cream);
+}
+
+.kyc-picked-name {
+  color: var(--muted);
+  font-size: var(--text-small-size);
+  overflow-wrap: anywhere;
+}
+
+.kyc-picked li:has(.sc-field) {
+  align-items: end;
+}
+
+.kyc-picked li:has(.sc-field) .kyc-picked-name {
+  grid-column: 1 / -1;
+}
+
+.kyc-picked li .sc-btn {
+  padding-inline: var(--space-8);
+}
+
+.registration-submit {
+  padding-block: var(--space-8);
+}
+
+@container content (min-width: 53rem) {
+  .registration-fields {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+}
+
+@container content (max-width: 32rem) {
+  .page-head:has(+ .registration-form) {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .page-head:has(+ .registration-form) .actions {
+    order: -1;
+  }
+
+  .page-head:has(+ .registration-form) .sc-btn-outline {
+    padding-inline: 0 var(--space-10);
+    box-shadow: none;
+    color: var(--muted);
+  }
+
+  .registration-form .card {
+    padding-inline: var(--space-16);
+  }
+
+  .registration-address-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(6.5rem, 0.72fr);
+  }
+
+  .registration-address-grid > .sc-field {
+    grid-column: 1 / -1;
+  }
+
+  .registration-address-grid > .sc-field:has(:is([name='city'], [name='pin_code'])) {
+    grid-column: auto;
+  }
+
+  .registration-submit > .sc-btn {
+    width: 100%;
+  }
+}

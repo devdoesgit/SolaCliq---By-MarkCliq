@@ -40,6 +40,8 @@ class AdminCustomerSummary {
 
     this.agentName,
 
+    this.officeRegistrar,
+
     this.advanceStatus,
 
     this.commissionAmount,
@@ -75,6 +77,9 @@ class AdminCustomerSummary {
   @JsonKey(name: r'agent_name', required: false, includeIfNull: false)
   final String? agentName;
 
+  @JsonKey(name: r'office_registrar', required: false, includeIfNull: false)
+  final String? officeRegistrar;
+
   @JsonKey(name: r'advance_status', required: false, includeIfNull: false)
   final AdminPaymentStatus? advanceStatus;
 
@@ -101,6 +106,7 @@ class AdminCustomerSummary {
                 kycStatus,
                 stage,
                 agentName,
+                officeRegistrar,
                 advanceStatus,
                 commissionAmount,
                 createdAt,
@@ -115,6 +121,7 @@ class AdminCustomerSummary {
                 other.kycStatus,
                 other.stage,
                 other.agentName,
+                other.officeRegistrar,
                 other.advanceStatus,
                 other.commissionAmount,
                 other.createdAt,
@@ -135,6 +142,7 @@ class AdminCustomerSummary {
         kycStatus,
         stage,
         agentName,
+        officeRegistrar,
         advanceStatus,
         commissionAmount,
         createdAt,

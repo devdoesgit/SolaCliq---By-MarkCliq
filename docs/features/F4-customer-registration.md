@@ -1,8 +1,7 @@
 # F4 Customer registration (Sales, phase 9)
 
-Status: `built` (agent side), 2026-11-17: #38–42 and the agent's home, run end to end in the app against R2. The admin's side waits for the website. Spec drafted and approved by the owner 2026-11-17. The app's
-screens are built against the mock (2026-10-26 onwards); this is the
-backend behind them, endpoints #38–42 (`backend-handoff.md`, M5).
+Status: app registration built on 2026-11-17. Dashboard registration, lead
+conversion, and replacement uploads were built locally on 2026-12-11.
 
 ## Goal
 
@@ -18,9 +17,9 @@ stage and, for a commission agent, their commission.
 - **Agents** (`agent`, either pay type): register, list and open their
   own customers, fix a returned document.
 - **Workers and customers**: "my documents" (#38).
-- The admin's side (verify, reject, return a document, approve or change
-  a commission) comes with the admin website. The seed writes customers
-  in each state meanwhile.
+- **Company admins** register customers, convert won leads, replace returned
+  documents, verify or reject customer registrations, and review commissions
+  from the dashboard.
 
 ## Lifecycle
 
@@ -89,6 +88,26 @@ covers `in_review` and `needs_fix`.
 (the company and the agent), what was registered (size, address), and
 how to set up the app ("Set up your account": the emailed code sets a
 password and verifies the email).
+
+## Dashboard registration
+
+Office staff can open **Add customer** from Customers or **Convert to customer**
+from a won lead. Both go through the existing registration and KYC review.
+Conversion prefills contact fields and links the lead after submission. The
+server allows one customer per lead and checks that it still belongs to the
+company and is won. Office submissions record the staff member who submitted
+them. The lead's sales assignment stays with the lead.
+
+Staff can attach JPEG, PNG, or PDF files using the same private KYC storage and
+document requirements as the app. They confirm the customer's consent before
+submitting. If a document is sent back, a company admin can replace it from
+the customer page. Account setup, verification and project creation follow the
+existing registration workflow.
+
+Local Chrome verification covered both entry points, signed PDF uploads,
+replacing a returned file, and opening the linked customer from the lead.
+API tests cover concurrent retries, cross-company access and deleting a lead
+after conversion.
 
 ## Site location (owner, 2026-11-22)
 

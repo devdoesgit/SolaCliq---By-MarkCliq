@@ -5,6 +5,7 @@ import { PublicOnly, RequireSession } from './features/auth/guards';
 import { CustomerPage } from './features/customers/CustomerPage';
 import { ProjectsPage } from './features/customers/ProjectsPage';
 import { CustomersPage } from './features/customers/CustomersPage';
+import { ConvertLeadPage, NewCustomerPage } from './features/customers/NewCustomerPage';
 import { AttendancePage } from './features/attendance/AttendancePage';
 import { DownloadPage } from './features/download/DownloadPage';
 import { NotificationsPage } from './features/inbox/NotificationsPage';
@@ -59,6 +60,7 @@ export const routes = [
           { path: 'overview', element: <OverviewPage /> },
           { path: 'notifications', element: <NotificationsPage /> },
           { path: 'customers', element: <CustomersPage /> },
+          { path: 'customers/new', element: <NewCustomerPage /> },
           { path: 'customers/:customerId', element: <CustomerPage /> },
           { path: 'projects', element: <ProjectsPage /> },
           { path: 'projects/:customerId', element: <CustomerPage /> },
@@ -74,6 +76,7 @@ export const routes = [
           { path: 'quotes/:quoteId', element: <QuotePage /> },
           { path: 'leads', element: <LeadsPage /> },
           { path: 'leads/:leadId', element: <LeadPage /> },
+          { path: 'leads/:leadId/convert', element: <ConvertLeadPage /> },
           { path: 'attendance', element: <AttendancePage /> },
           { path: 'team', element: <TeamPage /> },
           { path: 'team/add', element: <AddMemberPage /> },

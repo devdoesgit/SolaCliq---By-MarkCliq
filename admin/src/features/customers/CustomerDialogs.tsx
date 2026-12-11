@@ -321,9 +321,13 @@ export function ReturnDocumentDialog({
     <NoteDialog
       title={`Send ${document.title} back`}
       label="What's wrong"
-      help="The agent sees this and sends it again."
+      help={
+        c.agent_name
+          ? 'The agent can see this note and upload a replacement.'
+          : 'Your office team can see this note and upload a replacement.'
+      }
       confirm="Send back"
-      done="Sent back to the agent."
+      done={c.agent_name ? 'Sent back to the agent.' : 'Document marked for replacement.'}
       onClose={onClose}
       send={(note) =>
         unwrap(

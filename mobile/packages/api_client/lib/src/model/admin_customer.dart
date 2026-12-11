@@ -46,6 +46,8 @@ class AdminCustomer {
 
     this.agentName,
 
+    this.officeRegistrar,
+
     this.advanceStatus,
 
     this.commissionAmount,
@@ -79,6 +81,8 @@ class AdminCustomer {
     this.subsidyRequested,
 
     this.consentAt,
+
+    this.sourceLeadId,
 
     required this.suggestedSubsidy,
 
@@ -122,6 +126,9 @@ class AdminCustomer {
 
   @JsonKey(name: r'agent_name', required: false, includeIfNull: false)
   final String? agentName;
+
+  @JsonKey(name: r'office_registrar', required: false, includeIfNull: false)
+  final String? officeRegistrar;
 
   @JsonKey(name: r'advance_status', required: false, includeIfNull: false)
   final AdminPaymentStatus? advanceStatus;
@@ -177,6 +184,10 @@ class AdminCustomer {
   @JsonKey(name: r'consent_at', required: false, includeIfNull: false)
   final DateTime? consentAt;
 
+  /// UUIDv7.
+  @JsonKey(name: r'source_lead_id', required: false, includeIfNull: false)
+  final String? sourceLeadId;
+
   /// Amount in paise (₹1 = 100). Never a float.
   @JsonKey(name: r'suggested_subsidy', required: true, includeIfNull: false)
   final int suggestedSubsidy;
@@ -214,6 +225,7 @@ class AdminCustomer {
                 kycStatus,
                 stage,
                 agentName,
+                officeRegistrar,
                 advanceStatus,
                 commissionAmount,
                 createdAt,
@@ -231,6 +243,7 @@ class AdminCustomer {
                 lng,
                 subsidyRequested,
                 consentAt,
+                sourceLeadId,
                 suggestedSubsidy,
                 rejectedNote,
                 handedOverOn,
@@ -249,6 +262,7 @@ class AdminCustomer {
                 other.kycStatus,
                 other.stage,
                 other.agentName,
+                other.officeRegistrar,
                 other.advanceStatus,
                 other.commissionAmount,
                 other.createdAt,
@@ -266,6 +280,7 @@ class AdminCustomer {
                 other.lng,
                 other.subsidyRequested,
                 other.consentAt,
+                other.sourceLeadId,
                 other.suggestedSubsidy,
                 other.rejectedNote,
                 other.handedOverOn,
@@ -290,6 +305,7 @@ class AdminCustomer {
         kycStatus,
         stage,
         agentName,
+        officeRegistrar,
         advanceStatus,
         commissionAmount,
         createdAt,
@@ -307,6 +323,7 @@ class AdminCustomer {
         lng,
         subsidyRequested,
         consentAt,
+        sourceLeadId,
         suggestedSubsidy,
         rejectedNote,
         handedOverOn,

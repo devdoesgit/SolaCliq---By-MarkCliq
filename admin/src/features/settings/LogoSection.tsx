@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../../api/client';
-import { ApiProblem, unwrap } from '../../api/problem';
+import { unwrap } from '../../api/problem';
+import { putSignedFile } from '../../lib/signedUpload';
 import { useOrg } from '../../app/org';
 import { ActionDialog, DialogButton, Section, TextField } from '../../components';
 import { meQueryKey, useMe } from '../auth/session';
@@ -67,19 +68,7 @@ function UploadDialog({ onClose }: { onClose: () => void }) {
         body: { content_type: file.type as LogoType, size_bytes: file.size, purpose: 'logo' },
       }),
     );
-    // The browser sets Content-Length itself and refuses to be told it.
-    const headers = Object.fromEntries(
-      Object.entries(upload.headers).filter(([key]) => key.toLowerCase() !== 'content-length'),
-    );
-    let stored: Response;
-    try {
-      stored = await fetch(upload.url, { method: upload.method, headers, body: file });
-    } catch {
-      throw new ApiProblem(0, 'network', "The image didn't upload. Try again.");
-    }
-    if (!stored.ok) {
-      throw new ApiProblem(stored.status, 'upload.failed', "The image didn't upload. Try again.");
-    }
+    await putSignedFile(upload, file, "The image didn't upload. Try again.");
     await unwrap(
       api.PUT('/orgs/{org_id}/logo', { params: { path }, body: { upload_id: upload.upload_id } }),
     );
